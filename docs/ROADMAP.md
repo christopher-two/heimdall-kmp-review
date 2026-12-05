@@ -9,6 +9,6 @@ Heimdall ayuda a revisar arquitectura y código Kotlin Multiplatform. Las señal
 3. [ ] Mejorar análisis de Kotlin, Compose y candidatos de reutilización.
 4. [ ] Entregar contexto relevante y limitado con cada candidato.
 5. [ ] Coordinar revisiones y consolidar hallazgos y cobertura.
-6. [ ] Auditar snapshots reproducibles de commits y pull requests.
+6. [~] Auditoría experimental de commit mediante git archive; faltan captura completa, staging, rangos, PR e identidad vinculada a reglas.
 
 Cada cambio debe describir su alcance, verificación y limitaciones en `docs/` y `CHANGELOG.md`.

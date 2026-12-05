@@ -1,4 +1,5 @@
 mod audit;
+mod snapshot;
 use anyhow::{bail, Result};
 use clap::{Parser, Subcommand};
 use regex::Regex;
@@ -47,6 +48,8 @@ enum Action {
         offset: usize,
         #[arg(long)]
         gradle_graph: Option<PathBuf>,
+        #[arg(long, conflicts_with = "gradle_graph")]
+        commit: Option<String>,
     },
     Prepare {
         #[arg(long, default_value_t = 8)]
@@ -163,16 +166,30 @@ fn main() -> Result<()> {
             module,
             offset,
             gradle_graph,
+            commit,
         } => {
-            audit::run(
-                &repo,
-                profile.as_deref(),
-                limit,
-                cache_dir.as_deref(),
-                module.as_deref(),
-                offset,
-                gradle_graph.as_deref(),
-            )?;
+            if let Some(reference) = commit {
+                snapshot::audit_commit(
+                    &repo,
+                    &reference,
+                    profile.as_deref(),
+                    limit,
+                    cache_dir.as_deref(),
+                    module.as_deref(),
+                    offset,
+                )?;
+            } else {
+                audit::run(
+                    &repo,
+                    profile.as_deref(),
+                    limit,
+                    cache_dir.as_deref(),
+                    module.as_deref(),
+                    offset,
+                    gradle_graph.as_deref(),
+                    None,
+                )?;
+            }
         }
         Action::Find { query, limit } => {
             let q = query.to_lowercase();

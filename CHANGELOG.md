@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- Rediseñada la portada del repositorio y añadida una guía de uso independiente.
+
+- Añadida auditoría experimental de un commit mediante una captura temporal de `git archive`, con limitaciones documentadas.
+
 - Añadida integración opcional de un grafo Gradle en `audit`, con comprobación de la raíz.
 - Añadido `gradle-graph` para consultar dependencias declaradas después de evaluar plugins y builds Gradle; comando explícito con opción offline.
 - Añadidos casos de regresión para agrupar señales y reconocer referencias Gradle directas.

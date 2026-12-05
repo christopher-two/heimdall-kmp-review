@@ -1,0 +1,74 @@
+# Guía de uso de Heimdall
+
+Herramientas locales en Rust que proporcionan contexto a un agente de revisión de Kotlin Multiplatform y Compose. El ejecutable produce JSON para un agente capaz de ejecutar comandos. Las instrucciones están en `agent/AGENTS.md`.
+
+```sh
+cargo build --release
+./target/release/kmp-review --repo /ruta/al/proyecto prepare
+./target/release/kmp-review --repo /ruta/al/proyecto find Nombre
+./target/release/kmp-review --repo /ruta/al/proyecto inspect ruta/Archivo.kt --line 30 --lines 40
+```
+
+`prepare` entrega el diff staged y candidatos con el mismo nombre; `find` busca declaraciones y `inspect` extrae líneas. Las búsquedas tienen límites; el diff se entrega completo. El análisis es heurístico y usa el árbol de trabajo, que puede diferir del contenido staged. No resuelve referencias Kotlin ni determina equivalencia funcional. La revisión semántica requiere un agente externo; esta versión no conecta modelos, no instala hooks ni bloquea commits. `find` y `prepare` escanean archivos en cada consulta; `audit` mantiene una caché propia.
+
+## Perfil Jukskani
+
+```sh
+./target/release/kmp-review --repo /ruta/a/Jukskani-kmp prepare --profile jukskani
+```
+
+El perfil incorpora una selección inicial de reglas con referencias a los documentos de Jukskani. `prepare` selecciona reglas por ruta, identifica el módulo mediante el build file más cercano y extrae declaraciones de los archivos staged. El perfil es explícito y está compilado en el binario; vuelve a compilar tras modificarlo. Las reglas son guía para el revisor: no comprueban el grafo de dependencias ni identifican infracciones automáticamente. El emparejamiento por nombres no detecta equivalencia semántica; la búsqueda de módulos y candidatos usa el árbol de trabajo. El diff no está limitado y puede ser grande. Las comprobaciones propias del repositorio deben ejecutarse por separado según sus instrucciones.
+
+## Auditoría del árbol completo
+
+```sh
+./target/release/kmp-review --repo /ruta/al/proyecto audit --profile jukskani
+./target/release/kmp-review --repo /ruta/al/proyecto audit --profile jukskani --module feature/agency/domain --limit 20
+```
+
+El primer comando produce un resumen por módulo; el segundo devuelve archivos, reglas aplicables, dependencias y candidatos para esa unidad. El inventario abarca archivos `.kt`, `.kts` y `libs.versions.toml` rastreados por Git o no ignorados, incluidos los cambios locales. Se calcula SHA-256 por archivo y se reutiliza el análisis para archivos sin cambios. La caché regenerable se guarda por defecto en `/tmp/kmp-review-cache`; `--cache-dir` permite elegir otra ubicación. El identificador del snapshot se obtiene de rutas y hashes; se vuelve a leer cada archivo para señalar modificaciones durante la ejecución.
+
+Las señales se limitan a imports sospechosos y serialización en `domain`, y varios casos de uso por archivo. Los candidatos de reutilización comparan nombres y similitud léxica. Los límites de salida se configuran con `--limit` (máximo 100); los totales indican si se truncó la lista. Las señales son heurísticas, no hallazgos. Las dependencias literales y accesores se agrupan por módulo; no se resuelven convenciones Gradle, aliases ni dependencias transitivas.
+
+La cobertura informa archivos indexados, errores, archivos cambiados durante la lectura y unidades pendientes. Permite registrar avance declarado, pero no coordina agentes ni analiza semánticamente todos los archivos. La captura no es atómica y puede omitir archivos agregados durante el escaneo. El modo `audit` no ejecuta checks de Jukskani: el revisor debe seguir las instrucciones del repositorio. No usa el índice staged ni acepta rangos de commits.
+
+### Paginación, similitud y avance
+
+En la vista de un módulo usa `--offset 20 --limit 20` para continuar las listas; cada lista incluye su siguiente offset. Las anotaciones de serialización se agrupan por archivo. Las dependencias directas reconocen literales y accesores `projects.*`, con ruta y línea; su resolución es heurística y el grafo se etiqueta como parcial, pues no resuelve plugins, convenciones ni dependencias transitivas. Una lista vacía no demuestra ausencia de dependencias.
+
+Las coincidencias del mismo nombre filtran tipos distintos y declaraciones `expect`/`actual` identificadas en la misma línea. La lista `similar_candidates` compara líneas de funciones incluso con nombres diferentes: es aproximada y puede contener falsos positivos o perder duplicados. La herramienta no analiza sintaxis Kotlin ni infiere equivalencia.
+
+El informe incluye `snapshot_status`: `estable_no_atomico`, `inestable` o `incompleto`. Se relee el inventario Git y el contenido al finalizar; esto no hace que la captura sea atómica. Usa la huella `snapshot_sha256` para registrar el avance declarado de una unidad:
+
+```sh
+./target/release/kmp-review --repo /ruta/al/proyecto mark-reviewed \
+  --snapshot HUELLA --module feature/agency/domain --reviewer nombre \
+  --file feature/agency/domain/src/commonMain/kotlin/ruta/Archivo.kt
+```
+
+Repite `--file` por cada archivo revisado. El comando verifica el inventario y las huellas contra la caché antes de guardar el registro. La lista reemplaza el registro anterior del módulo; incluye todos los archivos revisados al actualizarla. El estado es una declaración del revisor, no prueba de revisión. Solo se muestra si la huella sigue coincidiendo. No coordina escritura concurrente de varios revisores: consolida sus listas antes de registrar. Los registros y la caché en `/tmp` son temporales; usa `--cache-dir` persistente para conservarlos.
+
+## Desarrollo
+
+Consulta el [plan de desarrollo](ROADMAP.md) y el [historial de cambios](../CHANGELOG.md).
+
+## Grafo obtenido de Gradle
+
+```sh
+./target/release/kmp-review --repo /ruta/al/proyecto gradle-graph --offline
+```
+
+Consulta las dependencias de proyecto declaradas en configuraciones después de aplicar plugins en el build raíz. Es una operación separada de `audit`: **ejecuta el wrapper y los scripts del proyecto**, que pueden escribir archivos o acceder a red. `--offline` restringe las descargas de Gradle, no el código del build. El resultado no incluye automáticamente builds incluidos, resolución de artefactos, transitivas ni ubicaciones de origen. Véase [la decisión de diseño](decisions/0001-gradle-graph.md).
+
+Para incorporar el resultado en una unidad, genera el JSON y entrégalo explícitamente:
+
+```sh
+./target/release/kmp-review --repo /ruta/al/proyecto gradle-graph --offline > /tmp/gradle-graph.json
+./target/release/kmp-review --repo /ruta/al/proyecto audit --module composeApp --gradle-graph /tmp/gradle-graph.json
+```
+
+La auditoría verifica que el grafo provenga de la misma ruta de proyecto, pero no que se haya generado con la misma captura de archivos; vuelve a generarlo después de cambiar el build. El análisis estático y el evaluado se muestran por separado.
+
+### Auditoría de un commit (experimental)
+
+`kmp-review --repo /ruta/al/proyecto audit --commit HEAD` fija la referencia a un hash y analiza una copia temporal sin modificar el checkout. El JSON incluye `source_commit`. Esta primera implementación utiliza `git archive`: respeta `export-ignore` y `export-subst`, no incluye contenido de submódulos y rechaza capturas con enlaces simbólicos. No admite aún PR, rangos ni staging; la caché y el avance no se comparten entre capturas temporales. El identificador de snapshot aún no incorpora reglas ni versión del analizador.
