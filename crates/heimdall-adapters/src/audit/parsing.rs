@@ -1,0 +1,189 @@
+use super::*;
+fn collect_declarations(node: tree_sitter::Node<'_>, bytes: &[u8], out: &mut Vec<Declaration>) {
+    let kind = match node.kind() {
+        "class_declaration" => Some("class"),
+        "object_declaration" => Some("object"),
+        "function_declaration" => Some("fun"),
+        "type_alias" => Some("typealias"),
+        _ => None,
+    };
+    if let Some(kind) = kind {
+        let mut cursor = node.walk();
+        if let Some(name) = node
+            .named_children(&mut cursor)
+            .find(|n| matches!(n.kind(), "type_identifier" | "simple_identifier"))
+        {
+            let signature = node
+                .utf8_text(bytes)
+                .unwrap_or("")
+                .lines()
+                .next()
+                .unwrap_or("")
+                .trim()
+                .chars()
+                .take(220)
+                .collect();
+            out.push(Declaration {
+                line: node.start_position().row + 1,
+                kind: kind.into(),
+                name: name.utf8_text(bytes).unwrap_or("").to_owned(),
+                signature,
+                fingerprint: Vec::new(),
+            });
+        };
+    }
+    let mut cursor = node.walk();
+    for child in node.named_children(&mut cursor) {
+        collect_declarations(child, bytes, out);
+    }
+}
+pub(super) fn parse(
+    path: &str,
+    bytes: &[u8],
+    modules: &BTreeSet<String>,
+    _decl: &Regex,
+    dep: &Regex,
+    accessor: &Regex,
+) -> Record {
+    let text = String::from_utf8_lossy(bytes);
+    let module = modules
+        .iter()
+        .filter(|m| m.is_empty() || path.starts_with(&format!("{m}/")))
+        .max_by_key(|m| m.len())
+        .cloned()
+        .unwrap_or_else(|| "(sin módulo Gradle)".into());
+    let source_set = path
+        .split('/')
+        .find(|p| p.ends_with("Main") || p.ends_with("Test"))
+        .map(str::to_owned);
+    let mut declarations = Vec::new();
+    let mut imports = Vec::new();
+    let mut dependencies = Vec::new();
+    let mut signals = Vec::new();
+    if path.ends_with(".kt") || path.ends_with(".kts") {
+        let mut parser = tree_sitter::Parser::new();
+        if parser
+            .set_language(&tree_sitter_kt::LANGUAGE.into())
+            .is_err()
+        {
+            signals.push(Signal {
+                line: 1,
+                kind: "parser_no_disponible".into(),
+                evidence: "No se pudo cargar la gramática Kotlin".into(),
+            });
+        } else if let Some(tree) = parser.parse(bytes, None) {
+            if path.ends_with(".kt") {
+                collect_declarations(tree.root_node(), bytes, &mut declarations);
+            }
+            if tree.root_node().has_error() {
+                signals.push(Signal{line:1,kind:"parser_sintaxis_incompleta".into(),evidence:"El parser no pudo interpretar todo el archivo; no implica que Kotlin sea inválido".into()});
+            }
+        } else {
+            signals.push(Signal {
+                line: 1,
+                kind: "parser_sin_resultado".into(),
+                evidence: "El parser no produjo un árbol".into(),
+            });
+        }
+    }
+    for (n, line) in text.lines().enumerate() {
+        let t = line.trim();
+        if t.starts_with("//") || t.starts_with('*') {
+            continue;
+        }
+        if path.ends_with(".kt") {
+            if t.starts_with("import ") {
+                imports.push(t.chars().take(240).collect());
+                if path.contains("/domain/")
+                    && ["io.supabase", "androidx.room", "androidx.compose", ".data."]
+                        .iter()
+                        .any(|x| t.contains(x))
+                {
+                    signals.push(Signal {
+                        line: n + 1,
+                        kind: "domain_import_candidato".into(),
+                        evidence: t.chars().take(240).collect(),
+                    });
+                }
+            }
+            if path.contains("/domain/")
+                && !signals
+                    .iter()
+                    .any(|s: &Signal| s.kind == "domain_serializacion_candidato")
+                && (t.contains("@SerialName(") || t.contains("@SerialName ("))
+            {
+                signals.push(Signal {
+                    line: n + 1,
+                    kind: "domain_serializacion_candidato".into(),
+                    evidence: t.chars().take(240).collect(),
+                });
+            }
+        }
+        if path.ends_with(".kts") {
+            if path.ends_with("settings.gradle.kts") {
+                let include =
+                    Regex::new(r#"includeBuild\s*\(\s*["']([^"']+)["']"#).expect("regex válida");
+                for c in include.captures_iter(t) {
+                    dependencies.push(format!("{}:included_build:{}", n + 1, &c[1]));
+                }
+            }
+            for c in dep.captures_iter(t) {
+                dependencies.push(format!("{}:{}:{}", n + 1, "literal", &c[1]));
+            }
+            for c in accessor.captures_iter(t) {
+                dependencies.push(format!("{}:{}:{}", n + 1, "accessor", &c[1]));
+            }
+        }
+    }
+    // Fingerprints are lexical candidates, not Kotlin symbol resolution.
+    let lines: Vec<_> = text.lines().collect();
+    for i in 0..declarations.len() {
+        if declarations[i].kind != "fun" {
+            continue;
+        }
+        let start = declarations[i].line.saturating_sub(1);
+        let end = declarations
+            .get(i + 1)
+            .map(|d| d.line.saturating_sub(1))
+            .unwrap_or(lines.len())
+            .min(start + 100);
+        let mut features = BTreeSet::new();
+        for line in &lines[start.saturating_add(1).min(end)..end] {
+            let normalized = line.trim();
+            if normalized.len() >= 18
+                && !normalized.starts_with("//")
+                && !normalized.starts_with('*')
+            {
+                features.insert(hash(normalized.as_bytes()));
+            }
+        }
+        declarations[i].fingerprint = features.into_iter().collect();
+    }
+    if path.contains("/domain/") {
+        let usecases: Vec<_> = declarations
+            .iter()
+            .filter(|d| d.kind == "class" && d.name.ends_with("UseCase"))
+            .collect();
+        if usecases.len() > 1 {
+            signals.push(Signal {
+                line: usecases[1].line,
+                kind: "varios_usecases_candidato".into(),
+                evidence: usecases
+                    .iter()
+                    .map(|x| x.name.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", "),
+            });
+        }
+    }
+    Record {
+        path: path.into(),
+        hash: hash(bytes),
+        module,
+        source_set,
+        declarations,
+        imports,
+        dependencies,
+        signals,
+    }
+}

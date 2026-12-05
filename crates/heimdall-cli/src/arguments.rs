@@ -1,0 +1,74 @@
+use clap::{Parser, Subcommand};
+use std::path::PathBuf;
+#[derive(Parser)]
+pub(crate) struct Cli {
+    #[arg(long, default_value = ".", global = true)]
+    pub(crate) repo: PathBuf,
+    #[command(subcommand)]
+    pub(crate) command: Action,
+}
+#[derive(Subcommand)]
+pub(crate) enum Action {
+    ReviewPackage {
+        #[arg(long)]
+        audit: PathBuf,
+        #[arg(long)]
+        module: String,
+    },
+    ReviewMerge {
+        #[arg(long, required = true)]
+        result: Vec<PathBuf>,
+    },
+    GradleGraph {
+        #[arg(long)]
+        offline: bool,
+    },
+    MarkReviewed {
+        #[arg(long)]
+        module: String,
+        #[arg(long)]
+        snapshot: String,
+        #[arg(long)]
+        reviewer: String,
+        #[arg(long, required = true)]
+        file: Vec<String>,
+        #[arg(long)]
+        cache_dir: Option<PathBuf>,
+    },
+    Audit {
+        #[arg(long)]
+        profile: Option<String>,
+        #[arg(long, default_value_t = 20)]
+        limit: usize,
+        #[arg(long)]
+        cache_dir: Option<PathBuf>,
+        #[arg(long)]
+        module: Option<String>,
+        #[arg(long, default_value_t = 0)]
+        offset: usize,
+        #[arg(long)]
+        gradle_graph: Option<PathBuf>,
+        #[arg(long, conflicts_with = "gradle_graph")]
+        commit: Option<String>,
+        #[arg(long, conflicts_with_all = ["commit", "gradle_graph"])]
+        staged: bool,
+    },
+    Prepare {
+        #[arg(long, default_value_t = 8)]
+        limit: usize,
+        #[arg(long)]
+        profile: Option<String>,
+    },
+    Find {
+        query: String,
+        #[arg(long, default_value_t = 12)]
+        limit: usize,
+    },
+    Inspect {
+        path: String,
+        #[arg(long, default_value_t = 1)]
+        line: usize,
+        #[arg(long, default_value_t = 40)]
+        lines: usize,
+    },
+}

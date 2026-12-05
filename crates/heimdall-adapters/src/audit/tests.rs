@@ -1,0 +1,63 @@
+use super::*;
+
+#[test]
+fn groups_serialized_fields_and_recognizes_gradle_references() {
+    let modules = BTreeSet::from(["feature/example/domain".to_string()]);
+    let decl = Regex::new(
+        r"\b(class|interface|object|fun|typealias)\s+(?:<[^>]+>\s*)?([A-Za-z_][A-Za-z0-9_]*)",
+    )
+    .unwrap();
+    let dep = Regex::new(r#"project\s*\(\s*["'](:[^"']+)["']\s*\)"#).unwrap();
+    let accessor = Regex::new(r"\bprojects\.([A-Za-z_][A-Za-z0-9_.]*)").unwrap();
+    let record = parse("feature/example/domain/Dto.kt", b"@SerialName(\"one\") val one: String\n@SerialName(\"two\") val two: String\nclass FirstUseCase\nclass SecondUseCase\n", &modules, &decl, &dep, &accessor);
+    assert_eq!(
+        record
+            .signals
+            .iter()
+            .filter(|s| s.kind == "domain_serializacion_candidato")
+            .count(),
+        1
+    );
+    assert_eq!(
+        record
+            .signals
+            .iter()
+            .filter(|s| s.kind == "varios_usecases_candidato")
+            .count(),
+        1
+    );
+    let build = parse(
+        "feature/example/domain/build.gradle.kts",
+        b"implementation(projects.core.model)\nimplementation(project(\":core:ui\"))\n",
+        &modules,
+        &decl,
+        &dep,
+        &accessor,
+    );
+    assert!(build
+        .dependencies
+        .iter()
+        .any(|d| d == "1:accessor:core.model"));
+    assert!(build.dependencies.iter().any(|d| d == "2:literal::core:ui"));
+}
+#[test]
+fn syntax_tree_ignores_comments_and_finds_multiline_functions() {
+    let modules = BTreeSet::from(["feature/example/domain".to_string()]);
+    let decl = Regex::new(
+        r"\b(class|interface|object|fun|typealias)\s+(?:<[^>]+>\s*)?([A-Za-z_][A-Za-z0-9_]*)",
+    )
+    .unwrap();
+    let dep = Regex::new(r#"project\s*\(\s*["'](:[^"']+)["']\s*\)"#).unwrap();
+    let accessor = Regex::new(r"\bprojects\.([A-Za-z_][A-Za-z0-9_.]*)").unwrap();
+    let input = b"// fun Fake() {}\nfun Actual(\n  value: String\n): String = value\n";
+    let r = parse(
+        "feature/example/domain/Example.kt",
+        input,
+        &modules,
+        &decl,
+        &dep,
+        &accessor,
+    );
+    assert!(r.declarations.iter().any(|d| d.name == "Actual"));
+    assert!(!r.declarations.iter().any(|d| d.name == "Fake"));
+}

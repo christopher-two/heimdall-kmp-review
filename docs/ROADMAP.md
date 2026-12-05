@@ -15,7 +15,7 @@ Cada cambio debe describir su alcance, verificación y limitaciones en `docs/` y
 
 ## Refactor del workspace
 
-- [~] Separar CLI, núcleo y adaptadores: estructura inicial creada; falta descomponer el motor.
+- [~] Separar CLI, núcleo y adaptadores: motor separado por responsabilidades; quedan mejoras de contratos, pruebas y separación de presentación.
 - [ ] Capturas de commit usan el contrato común; ampliar a staging y árbol de trabajo. SQLite actualiza registros y Tree-sitter extrae declaraciones; faltan consultas selectivas y cobertura sintáctica.
 - [ ] Implementar contratos JSON versionados, perfiles, coordinación y medición definidos en el plan.
 

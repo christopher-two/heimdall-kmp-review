@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Separados los módulos de análisis, caché, unidades, progreso y Gradle; la CLI separa argumentos y búsquedas.
+
 - El análisis estático identifica declaraciones literales de builds incluidos sin ejecutar Gradle.
 
 - Añadida captura de staging y protocolo inicial versionado para paquetes y resultados de revisión.
