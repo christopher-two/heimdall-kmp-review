@@ -71,4 +71,20 @@ La auditoría verifica que el grafo provenga de la misma ruta de proyecto, pero 
 
 ### Auditoría de un commit (experimental)
 
-`kmp-review --repo /ruta/al/proyecto audit --commit HEAD` fija la referencia a un hash y analiza una copia temporal sin modificar el checkout. El JSON incluye `source_commit`. Esta primera implementación utiliza `git archive`: respeta `export-ignore` y `export-subst`, no incluye contenido de submódulos y rechaza capturas con enlaces simbólicos. No admite aún PR, rangos ni staging; la caché y el avance no se comparten entre capturas temporales. El identificador de snapshot aún no incorpora reglas ni versión del analizador.
+`kmp-review --repo /ruta/al/proyecto audit --commit HEAD` fija la referencia a un hash y analiza una copia temporal sin modificar el checkout. El JSON incluye `source_commit`. Esta primera implementación lee los blobs directamente desde Git y rechaza capturas con submódulos o enlaces simbólicos. Admite `audit --staged`; aún no admite PR ni rangos; la caché y el avance no se comparten entre capturas temporales. El identificador del análisis incorpora la versión interna del analizador y el perfil de reglas.
+
+
+La caché de auditoría utiliza SQLite; la versión anterior en JSON no se migra y se vuelve a generar. Tree-sitter extrae declaraciones y señala archivos que no logra interpretar por completo; la similitud y otras comprobaciones siguen siendo heurísticas.
+
+
+### Paquetes y resultados de revisión
+
+```bash
+kmp-review --repo /ruta/proyecto audit --staged --module feature/example/domain > /tmp/heimdall-audit.json
+kmp-review review-package --audit /tmp/heimdall-audit.json --module feature/example/domain > /tmp/heimdall-package.json
+kmp-review review-merge --result /tmp/revision-a.json --result /tmp/revision-b.json
+```
+
+`review-package` requiere el detalle de un módulo y una auditoría estable. El resultado del revisor es JSON con `version` (1), `snapshot`, `module`, `reviewer`, `reviewed_files` (rutas), `findings` y `limitations`. Cada hallazgo tiene `id`, `title`, `path`, `line` (mayor que cero), `evidence` y `severity`. `review-merge` rechaza capturas distintas y conserva las revisiones sin fusionar ni validar sus afirmaciones. No ejecuta agentes ni registra su progreso automáticamente. El contenido de los paquetes puede tener truncamientos: consulta los offsets del informe.
+
+El análisis estático informa declaraciones literales `includeBuild` con archivo y línea. Identificar un build incluido no implica resolver los plugins ni dependencias que aporta.

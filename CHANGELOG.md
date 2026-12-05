@@ -2,6 +2,17 @@
 
 ## Sin publicar
 
+- El análisis estático identifica declaraciones literales de builds incluidos sin ejecutar Gradle.
+
+- Añadida captura de staging y protocolo inicial versionado para paquetes y resultados de revisión.
+
+- Las capturas de commit leen blobs Git y la identidad del análisis incluye perfil y versión del analizador.
+- Tree-sitter extrae declaraciones Kotlin y SQLite evita reemplazar registros sin cambios.
+
+- La caché de auditoría usa SQLite transaccional y actualizaciones por registro; Tree-sitter Kotlin extrae declaraciones y señala errores de análisis.
+
+- Iniciada la separación en un workspace Rust con crates de CLI, núcleo y adaptadores; el motor existente permanece en el adaptador.
+
 - Añadidas guía de contribución, plantillas para incidencias y pull requests, configuración de editor y CI para Rust.
 
 - Rediseñada la portada del repositorio y añadida una guía de uso independiente.

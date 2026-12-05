@@ -1,7 +1,7 @@
 use anyhow::{bail, Context, Result};
+use heimdall_core::content_hash;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     fs,
@@ -9,7 +9,7 @@ use std::{
     process::Command,
 };
 
-const VERSION: u32 = 3;
+const VERSION: u32 = 7;
 #[derive(Serialize, Deserialize, Clone)]
 struct Declaration {
     line: usize,
@@ -39,6 +39,7 @@ struct Record {
 struct Cache {
     version: u32,
     repo: String,
+    profile: Option<String>,
     records: Vec<Record>,
 }
 #[derive(Serialize, Deserialize, Default)]
@@ -51,22 +52,127 @@ struct Attestation {
     reviewer: String,
     files: BTreeSet<String>,
 }
-fn snapshot(records: &[Record]) -> Result<String> {
-    Ok(hash(&serde_json::to_vec(
-        &records
+fn snapshot(records: &[Record], profile: Option<&str>) -> Result<String> {
+    let rules_hash = if profile == Some("jukskani") {
+        Some(hash(include_bytes!(
+            "../../../profiles/jukskani/rules.json"
+        )))
+    } else {
+        None
+    };
+    Ok(hash(&serde_json::to_vec(&(
+        VERSION,
+        profile,
+        rules_hash,
+        records
             .iter()
             .map(|r| (&r.path, &r.hash))
             .collect::<Vec<_>>(),
-    )?))
+    ))?))
+}
+fn load_cache(path: &Path) -> Result<Cache> {
+    let conn = rusqlite::Connection::open(path)?;
+    conn.execute_batch("CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS records (path TEXT PRIMARY KEY, payload TEXT NOT NULL);")?;
+    let version: String =
+        conn.query_row("SELECT value FROM metadata WHERE key='version'", [], |r| {
+            r.get(0)
+        })?;
+    let repo: String = conn.query_row("SELECT value FROM metadata WHERE key='repo'", [], |r| {
+        r.get(0)
+    })?;
+    let mut query = conn.prepare("SELECT payload FROM records ORDER BY path")?;
+    let rows = query.query_map([], |r| r.get::<_, String>(0))?;
+    let mut records = Vec::new();
+    for row in rows {
+        records.push(serde_json::from_str(&row?)?);
+    }
+    let profile: Option<String> = conn
+        .query_row("SELECT value FROM metadata WHERE key='profile'", [], |r| {
+            r.get::<_, String>(0)
+        })
+        .ok()
+        .filter(|v| !v.is_empty());
+    Ok(Cache {
+        version: version.parse()?,
+        repo,
+        profile,
+        records,
+    })
+}
+fn save_cache(path: &Path, cache: &Cache) -> Result<()> {
+    let mut conn = rusqlite::Connection::open(path)?;
+    conn.execute_batch("CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS records (path TEXT PRIMARY KEY, payload TEXT NOT NULL);")?;
+    let tx = conn.transaction()?;
+    tx.execute(
+        "INSERT OR REPLACE INTO metadata VALUES ('version', ?1)",
+        [cache.version.to_string()],
+    )?;
+    tx.execute(
+        "INSERT OR REPLACE INTO metadata VALUES ('repo', ?1)",
+        [&cache.repo],
+    )?;
+    tx.execute(
+        "INSERT OR REPLACE INTO metadata VALUES ('profile', ?1)",
+        [cache.profile.as_deref().unwrap_or("")],
+    )?;
+    tx.execute_batch("CREATE TEMP TABLE IF NOT EXISTS current_paths(path TEXT PRIMARY KEY); DELETE FROM current_paths;")?;
+    for r in &cache.records {
+        tx.execute("INSERT INTO current_paths VALUES (?1)", [&r.path])?;
+        tx.execute("INSERT INTO records VALUES (?1, ?2) ON CONFLICT(path) DO UPDATE SET payload=excluded.payload WHERE records.payload != excluded.payload", rusqlite::params![r.path, serde_json::to_string(r)?])?;
+    }
+    tx.execute(
+        "DELETE FROM records WHERE path NOT IN (SELECT path FROM current_paths)",
+        [],
+    )?;
+    tx.commit()?;
+    Ok(())
 }
 fn hash(bytes: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(bytes))
+    content_hash(bytes)
+}
+fn collect_declarations(node: tree_sitter::Node<'_>, bytes: &[u8], out: &mut Vec<Declaration>) {
+    let kind = match node.kind() {
+        "class_declaration" => Some("class"),
+        "object_declaration" => Some("object"),
+        "function_declaration" => Some("fun"),
+        "type_alias" => Some("typealias"),
+        _ => None,
+    };
+    if let Some(kind) = kind {
+        let mut cursor = node.walk();
+        if let Some(name) = node
+            .named_children(&mut cursor)
+            .find(|n| matches!(n.kind(), "type_identifier" | "simple_identifier"))
+        {
+            let signature = node
+                .utf8_text(bytes)
+                .unwrap_or("")
+                .lines()
+                .next()
+                .unwrap_or("")
+                .trim()
+                .chars()
+                .take(220)
+                .collect();
+            out.push(Declaration {
+                line: node.start_position().row + 1,
+                kind: kind.into(),
+                name: name.utf8_text(bytes).unwrap_or("").to_owned(),
+                signature,
+                fingerprint: Vec::new(),
+            });
+        };
+    }
+    let mut cursor = node.walk();
+    for child in node.named_children(&mut cursor) {
+        collect_declarations(child, bytes, out);
+    }
 }
 fn parse(
     path: &str,
     bytes: &[u8],
     modules: &BTreeSet<String>,
-    decl: &Regex,
+    _decl: &Regex,
     dep: &Regex,
     accessor: &Regex,
 ) -> Record {
@@ -85,21 +191,38 @@ fn parse(
     let mut imports = Vec::new();
     let mut dependencies = Vec::new();
     let mut signals = Vec::new();
+    if path.ends_with(".kt") || path.ends_with(".kts") {
+        let mut parser = tree_sitter::Parser::new();
+        if parser
+            .set_language(&tree_sitter_kt::LANGUAGE.into())
+            .is_err()
+        {
+            signals.push(Signal {
+                line: 1,
+                kind: "parser_no_disponible".into(),
+                evidence: "No se pudo cargar la gramática Kotlin".into(),
+            });
+        } else if let Some(tree) = parser.parse(bytes, None) {
+            if path.ends_with(".kt") {
+                collect_declarations(tree.root_node(), bytes, &mut declarations);
+            }
+            if tree.root_node().has_error() {
+                signals.push(Signal{line:1,kind:"parser_sintaxis_incompleta".into(),evidence:"El parser no pudo interpretar todo el archivo; no implica que Kotlin sea inválido".into()});
+            }
+        } else {
+            signals.push(Signal {
+                line: 1,
+                kind: "parser_sin_resultado".into(),
+                evidence: "El parser no produjo un árbol".into(),
+            });
+        }
+    }
     for (n, line) in text.lines().enumerate() {
         let t = line.trim();
         if t.starts_with("//") || t.starts_with('*') {
             continue;
         }
         if path.ends_with(".kt") {
-            if let Some(c) = decl.captures(t) {
-                declarations.push(Declaration {
-                    line: n + 1,
-                    kind: c[1].into(),
-                    name: c[2].into(),
-                    signature: t.chars().take(220).collect(),
-                    fingerprint: Vec::new(),
-                });
-            }
             if t.starts_with("import ") {
                 imports.push(t.chars().take(240).collect());
                 if path.contains("/domain/")
@@ -128,6 +251,13 @@ fn parse(
             }
         }
         if path.ends_with(".kts") {
+            if path.ends_with("settings.gradle.kts") {
+                let include =
+                    Regex::new(r#"includeBuild\s*\(\s*["']([^"']+)["']"#).expect("regex válida");
+                for c in include.captures_iter(t) {
+                    dependencies.push(format!("{}:included_build:{}", n + 1, &c[1]));
+                }
+            }
             for c in dep.captures_iter(t) {
                 dependencies.push(format!("{}:{}:{}", n + 1, "literal", &c[1]));
             }
@@ -222,7 +352,9 @@ pub fn run(
     };
     let rules: Vec<serde_json::Value> = match profile {
         None => vec![],
-        Some("jukskani") => serde_json::from_str(include_str!("../profiles/jukskani/rules.json"))?,
+        Some("jukskani") => {
+            serde_json::from_str(include_str!("../../../profiles/jukskani/rules.json"))?
+        }
         Some(p) => bail!("Perfil desconocido: {p}"),
     };
     let out = Command::new("git")
@@ -261,10 +393,12 @@ pub fn run(
         .map(Path::to_path_buf)
         .unwrap_or_else(|| std::env::temp_dir().join("kmp-review-cache"));
     fs::create_dir_all(&cache_base)?;
-    let cache_path = cache_base.join(format!("{}.json", hash(repo.to_string_lossy().as_bytes())));
-    let old: HashMap<String, Record> = fs::read(&cache_path)
+    let cache_path = cache_base.join(format!(
+        "{}.sqlite",
+        hash(repo.to_string_lossy().as_bytes())
+    ));
+    let old: HashMap<String, Record> = load_cache(&cache_path)
         .ok()
-        .and_then(|b| serde_json::from_slice::<Cache>(&b).ok())
         .filter(|c| c.version == VERSION && c.repo == repo.to_string_lossy())
         .map(|c| c.records.into_iter().map(|r| (r.path.clone(), r)).collect())
         .unwrap_or_default();
@@ -334,13 +468,12 @@ pub fn run(
         let cache = Cache {
             version: VERSION,
             repo: repo.to_string_lossy().into_owned(),
+            profile: profile.map(str::to_owned),
             records: records.clone(),
         };
-        let tmp = cache_path.with_extension(format!("{}.tmp", std::process::id()));
-        fs::write(&tmp, serde_json::to_vec(&cache)?)?;
-        fs::rename(tmp, &cache_path)?;
+        save_cache(&cache_path, &cache)?;
     }
-    let snapshot_id = snapshot(&records)?;
+    let snapshot_id = snapshot(&records, profile)?;
     let progress_path = cache_path.with_extension("progress.json");
     let progress: Progress = fs::read(&progress_path)
         .ok()
@@ -352,6 +485,19 @@ pub fn run(
                 && !inventory_changed
         })
         .unwrap_or_default();
+    let included_builds: Vec<_> = records
+        .iter()
+        .flat_map(|r| {
+            r.dependencies.iter().filter_map(|d| {
+                let mut p = d.splitn(3, ':');
+                let line = p.next()?.parse::<usize>().ok()?;
+                if p.next()? != "included_build" {
+                    return None;
+                }
+                Some(serde_json::json!({"path":r.path,"line":line,"expression":p.next()?}))
+            })
+        })
+        .collect();
     let mut groups: BTreeMap<String, Vec<&Record>> = BTreeMap::new();
     for r in &records {
         groups.entry(r.module.clone()).or_default().push(r);
@@ -489,7 +635,7 @@ pub fn run(
     println!(
         "{}",
         serde_json::to_string_pretty(
-            &serde_json::json!({"scope":if source_commit.is_some(){"git_archive_commit"}else{"working_tree_git_tracked_and_untracked_nonignored"},"source_commit":source_commit,"gradle_graph_input":gradle_graph_path,"profile":profile,"coverage":{"indexed_files":records.len(),"failed_files":errors,"changed_during_scan":changed,"semantic_reviewed_files_declared":progress.modules.values().map(|a|a.files.len()).sum::<usize>(),"units_total":project_units_total,"units_with_attestation":progress.modules.len(),"units_returned":units.len(),"inventory_changed":inventory_changed},"cache":{"path":cache_path,"reused":reused,"parsed":updated},"snapshot_status":if !errors.is_empty(){"incompleto"}else if !changed.is_empty() || inventory_changed {"inestable"}else{"estable_no_atomico"},"snapshot_sha256":snapshot_id,"units":units,"limitations":["Inventario limitado a Kotlin, Gradle Kotlin y catálogo de versiones; Git ignora archivos excluidos.","Análisis estático parcial; un grafo evaluado adicional puede haberse generado en otro momento y no está vinculado al snapshot.","Señales y similitudes léxicas son candidatos; la comparación por líneas no comprende Kotlin ni prueba duplicación.","El avance es declarado por el revisor; no demuestra que se haya revisado semánticamente cada archivo.","El árbol de trabajo no es atómico; git archive respeta export-ignore y export-subst y no incluye contenido de submódulos."]})
+            &serde_json::json!({"scope":if source_commit.is_some_and(|v|v.starts_with("index:")){"git_index_blobs"}else if source_commit.is_some(){"git_commit_blobs"}else{"working_tree_git_tracked_and_untracked_nonignored"},"source_commit":source_commit,"gradle_graph_input":gradle_graph_path,"profile":profile,"coverage":{"indexed_files":records.len(),"failed_files":errors,"changed_during_scan":changed,"semantic_reviewed_files_declared":progress.modules.values().map(|a|a.files.len()).sum::<usize>(),"units_total":project_units_total,"units_with_attestation":progress.modules.len(),"units_returned":units.len(),"inventory_changed":inventory_changed},"cache":{"path":cache_path,"reused":reused,"parsed":updated},"snapshot_status":if !errors.is_empty(){"incompleto"}else if !changed.is_empty() || inventory_changed {"inestable"}else{"estable_no_atomico"},"snapshot_sha256":snapshot_id,"included_builds":included_builds,"units":units,"limitations":["Inventario limitado a Kotlin, Gradle Kotlin y catálogo de versiones; Git ignora archivos excluidos.","Análisis estático parcial; un grafo evaluado adicional puede haberse generado en otro momento y no está vinculado al snapshot.","Señales y similitudes léxicas son candidatos; la comparación por líneas no comprende Kotlin ni prueba duplicación.","El avance es declarado por el revisor; no demuestra que se haya revisado semánticamente cada archivo.","El árbol de trabajo no es atómico; las capturas de commit rechazan submódulos y enlaces simbólicos."]})
         )?
     );
     Ok(())
@@ -509,12 +655,14 @@ pub fn mark(
     let base = cache_dir
         .map(Path::to_path_buf)
         .unwrap_or_else(|| std::env::temp_dir().join("kmp-review-cache"));
-    let cache_path = base.join(format!("{}.json", hash(repo.to_string_lossy().as_bytes())));
-    let cache: Cache =
-        serde_json::from_slice(&fs::read(&cache_path).context("Ejecuta audit primero")?)?;
+    let cache_path = base.join(format!(
+        "{}.sqlite",
+        hash(repo.to_string_lossy().as_bytes())
+    ));
+    let cache = load_cache(&cache_path).context("Ejecuta audit primero")?;
     if cache.version != VERSION
         || cache.repo != repo.to_string_lossy()
-        || snapshot(&cache.records)? != expected
+        || snapshot(&cache.records, cache.profile.as_deref())? != expected
     {
         bail!("Snapshot no coincide con la caché; ejecuta audit de nuevo");
     }
@@ -700,5 +848,26 @@ mod tests {
             .iter()
             .any(|d| d == "1:accessor:core.model"));
         assert!(build.dependencies.iter().any(|d| d == "2:literal::core:ui"));
+    }
+    #[test]
+    fn syntax_tree_ignores_comments_and_finds_multiline_functions() {
+        let modules = BTreeSet::from(["feature/example/domain".to_string()]);
+        let decl = Regex::new(
+            r"\b(class|interface|object|fun|typealias)\s+(?:<[^>]+>\s*)?([A-Za-z_][A-Za-z0-9_]*)",
+        )
+        .unwrap();
+        let dep = Regex::new(r#"project\s*\(\s*["'](:[^"']+)["']\s*\)"#).unwrap();
+        let accessor = Regex::new(r"\bprojects\.([A-Za-z_][A-Za-z0-9_.]*)").unwrap();
+        let input = b"// fun Fake() {}\nfun Actual(\n  value: String\n): String = value\n";
+        let r = parse(
+            "feature/example/domain/Example.kt",
+            input,
+            &modules,
+            &decl,
+            &dep,
+            &accessor,
+        );
+        assert!(r.declarations.iter().any(|d| d.name == "Actual"));
+        assert!(!r.declarations.iter().any(|d| d.name == "Fake"));
     }
 }

@@ -9,6 +9,14 @@ Heimdall ayuda a revisar arquitectura y código Kotlin Multiplatform. Las señal
 3. [ ] Mejorar análisis de Kotlin, Compose y candidatos de reutilización.
 4. [ ] Entregar contexto relevante y limitado con cada candidato.
 5. [ ] Coordinar revisiones y consolidar hallazgos y cobertura.
-6. [~] Auditoría experimental de commit mediante git archive; faltan captura completa, staging, rangos, PR e identidad vinculada a reglas.
+6. [~] Auditoría experimental de commit mediante blobs Git e identidad vinculada al perfil; staging disponible; faltan submódulos, enlaces simbólicos, rangos y PR.
 
 Cada cambio debe describir su alcance, verificación y limitaciones en `docs/` y `CHANGELOG.md`.
+
+## Refactor del workspace
+
+- [~] Separar CLI, núcleo y adaptadores: estructura inicial creada; falta descomponer el motor.
+- [ ] Capturas de commit usan el contrato común; ampliar a staging y árbol de trabajo. SQLite actualiza registros y Tree-sitter extrae declaraciones; faltan consultas selectivas y cobertura sintáctica.
+- [ ] Implementar contratos JSON versionados, perfiles, coordinación y medición definidos en el plan.
+
+- [~] Protocolo externo v1: paquetes y consolidación básica implementados; faltan asignaciones, deduplicación y validación cruzada de evidencia.

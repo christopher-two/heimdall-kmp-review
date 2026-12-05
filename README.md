@@ -43,7 +43,7 @@ El índice de `audit` reutiliza el análisis de archivos sin cambios. Las salida
 
 ## Empezar
 
-**Necesitas:** Git, Rust y Cargo; para `audit --commit`, también `tar`. El repositorio que vayas a analizar debe ser un repositorio Git.
+**Necesitas:** Git, Rust y Cargo. El repositorio que vayas a analizar debe ser un repositorio Git.
 
 ```bash
 git clone https://github.com/christopher-two/heimdall-kmp-review.git
@@ -89,7 +89,7 @@ El perfil `jukskani` es una selección inicial de reglas para ese proyecto y se 
 
 - Las señales de arquitectura y similitud son **heurísticas**: pueden producir falsos positivos y omitir problemas. Los nombres iguales o fragmentos parecidos no prueban duplicación.
 - El grafo estático de Gradle es parcial. No resuelve completamente plugins, configuración dinámica ni dependencias transitivas.
-- `audit` analiza el árbol de trabajo; `audit --commit` es experimental y usa `git archive`, con limitaciones para atributos de exportación, submódulos y enlaces simbólicos. La captura del árbol de trabajo no es atómica.
+- `audit` analiza el árbol de trabajo; `audit --commit` y `audit --staged` son experimentales y lee blobs de Git y todavía rechaza submódulos y enlaces simbólicos. La captura del árbol de trabajo no es atómica.
 - `prepare` lee el diff staged, pero parte del contexto procede del árbol de trabajo y puede diferir de staging.
 - **Gradle es opcional.** `gradle-graph` ejecuta el wrapper y los scripts del proyecto; pueden consumir memoria, escribir archivos o acceder a la red. `--offline` no restringe el código del build.
 
