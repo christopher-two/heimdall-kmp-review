@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Añadidas guía de contribución, plantillas para incidencias y pull requests, configuración de editor y CI para Rust.
+
 - Rediseñada la portada del repositorio y añadida una guía de uso independiente.
 
 - Añadida auditoría experimental de un commit mediante una captura temporal de `git archive`, con limitaciones documentadas.

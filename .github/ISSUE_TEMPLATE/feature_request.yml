@@ -1,0 +1,23 @@
+name: Solicitud de mejora
+description: Propón una capacidad o mejora para Heimdall.
+title: "[Mejora] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problema
+      description: ¿Qué necesidad quieres resolver y en qué contexto?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Solución propuesta
+      description: Describe el comportamiento deseado y ejemplos de uso.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativas y límites
+      description: Comparte otras opciones y restricciones de recursos o compatibilidad.

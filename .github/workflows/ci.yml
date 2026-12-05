@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Formato y pruebas
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar Rust estable
+        run: rustup toolchain install stable --profile minimal --component rustfmt
+      - name: Comprobar formato
+        run: cargo +stable fmt --all --check
+      - name: Ejecutar pruebas
+        run: cargo +stable test --locked
+      - name: Compilar release
+        run: cargo +stable build --release --locked

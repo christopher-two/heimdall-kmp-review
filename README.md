@@ -8,6 +8,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/christopher-two/heimdall-kmp-review/actions/workflows/ci.yml"><img src="https://github.com/christopher-two/heimdall-kmp-review/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/status-experimental-b892ff?style=flat-square" alt="Estado: experimental">
   <img src="https://img.shields.io/badge/built%20with-Rust-e1a36f?style=flat-square&amp;logo=rust&amp;logoColor=white" alt="Desarrollado con Rust">
   <img src="https://img.shields.io/badge/focus-Kotlin%20Multiplatform-9b8aff?style=flat-square&amp;logo=kotlin&amp;logoColor=white" alt="Kotlin Multiplatform">
@@ -101,4 +102,4 @@ cargo test
 cargo build --release
 ```
 
-Consulta el [changelog](CHANGELOG.md) para conocer los cambios y las [decisiones técnicas](docs/decisions/0001-gradle-graph.md) para entender sus límites.
+Para colaborar, consulta la [guía de contribución](CONTRIBUTING.md). Consulta el [changelog](CHANGELOG.md) para conocer los cambios y las [decisiones técnicas](docs/decisions/0001-gradle-graph.md) para entender sus límites.
