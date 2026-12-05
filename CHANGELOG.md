@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Separados los comandos de paquetes y consolidación, y las búsquedas de candidatos por nombre y similitud.
+
 - Separados los módulos de análisis, caché, unidades, progreso y Gradle; la CLI separa argumentos y búsquedas.
 
 - El análisis estático identifica declaraciones literales de builds incluidos sin ejecutar Gradle.

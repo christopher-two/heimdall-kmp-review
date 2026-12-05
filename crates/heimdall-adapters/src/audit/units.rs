@@ -51,26 +51,7 @@ pub(super) fn build_units(
             })
             .collect();
         let signals:Vec<_>=files.iter().flat_map(|f|f.signals.iter().map(|s|serde_json::json!({"path":f.path,"line":s.line,"kind":s.kind,"evidence":s.evidence}))).collect();
-        let mut candidates = Vec::new();
-        let mut seen = BTreeSet::new();
-        for f in &files {
-            for d in &f.declarations {
-                if let Some(matches) = names.get(&d.name.to_lowercase()) {
-                    for (other, od) in matches {
-                        if f.path != other.path
-                            && d.kind == od.kind
-                            && !(d.signature.contains("expect ")
-                                || d.signature.contains("actual ")
-                                || od.signature.contains("expect ")
-                                || od.signature.contains("actual "))
-                            && seen.insert((f.path.clone(), d.line, other.path.clone(), od.line))
-                        {
-                            candidates.push(serde_json::json!({"name":d.name,"path":f.path,"line":d.line,"other_path":other.path,"other_line":od.line}));
-                        }
-                    }
-                }
-            }
-        }
+        let candidates = same_name_candidates(&files, &names);
         let deps: Vec<_> = files.iter().flat_map(|f| f.dependencies.iter().map(|d| {
             let mut parts=d.splitn(3, ':'); let line=parts.next().unwrap_or("0").parse::<usize>().unwrap_or(0); let kind=parts.next().unwrap_or(""); let target=parts.next().unwrap_or("");
             let matching:Vec<_>=modules.iter().filter(|m| m.replace('/', ".").replace('-', "").eq_ignore_ascii_case(&target.replace('-', ""))).collect();
@@ -90,44 +71,7 @@ pub(super) fn build_units(
                     .find(|m| m["path"].as_str() == Some(gradle_path.as_str()))
             })
             .map(|m| &m["dependencies"]);
-        let mut similar = Vec::new();
-        for f in &files {
-            for d in &f.declarations {
-                if d.fingerprint.len() < 5 {
-                    continue;
-                }
-                let mut hits: HashMap<(&str, usize), (&Record, &Declaration, usize)> =
-                    HashMap::new();
-                for feature in &d.fingerprint {
-                    if let Some(postings) = inverted.get(feature.as_str()) {
-                        if postings.len() > 40 {
-                            continue;
-                        }
-                        for (other, od) in postings {
-                            if f.path == other.path || d.name == od.name || d.kind != od.kind {
-                                continue;
-                            }
-                            let entry =
-                                hits.entry((&other.path, od.line)).or_insert((other, od, 0));
-                            entry.2 += 1;
-                        }
-                    }
-                }
-                for (_, (other, od, count)) in hits {
-                    let min = d.fingerprint.len().min(od.fingerprint.len());
-                    if count >= 5 && count * 100 >= min * 55 {
-                        similar.push(serde_json::json!({"path":f.path,"line":d.line,"name":d.name,"other_path":other.path,"other_line":od.line,"other_name":od.name,"shared_lines":count,"smaller_fingerprint_lines":min}));
-                    }
-                }
-            }
-        }
-        similar.sort_by(|a, b| {
-            b["shared_lines"]
-                .as_u64()
-                .cmp(&a["shared_lines"].as_u64())
-                .then_with(|| a["path"].as_str().cmp(&b["path"].as_str()))
-                .then_with(|| a["other_path"].as_str().cmp(&b["other_path"].as_str()))
-        });
+        let similar = similar_candidates(&files, &inverted);
         let file_paths: Vec<_> = files.iter().map(|f| &f.path).collect();
         let attestation = progress.modules.get(&module);
         let reviewed = attestation.map(|a| a.files.len()).unwrap_or(0);
@@ -145,4 +89,73 @@ pub(super) fn build_units(
         units.push(serde_json::json!({"module":module,"files":file_paths,"file_count":files.len(),"source_sets":files.iter().filter_map(|f|f.source_set.as_ref()).collect::<BTreeSet<_>>(),"dependency_graph_status":"parcial_no_resuelve_plugins_ni_transitivas","declared_project_dependencies":deps,"gradle_evaluated_dependencies":evaluated,"rules":applicable,"signals_total":signals.len(),"signals":signals.iter().skip(offset).take(cap).collect::<Vec<_>>(),"signals_next_offset":if offset.saturating_add(cap)<signals.len(){Some(offset+cap)}else{None},"similar_candidates_total":similar.len(),"similar_candidates":similar.iter().skip(offset).take(cap).collect::<Vec<_>>(),"similar_next_offset":if offset.saturating_add(cap)<similar.len(){Some(offset+cap)}else{None},"same_name_candidates_total":candidates.len(),"same_name_candidates":candidates.iter().skip(offset).take(cap).collect::<Vec<_>>(),"candidates_next_offset":if offset.saturating_add(cap)<candidates.len(){Some(offset+cap)}else{None},"review_status":status,"reviewed_files_declared":reviewed,"reviewer":attestation.map(|a|&a.reviewer)}));
     }
     Ok((project_units_total, units))
+}
+
+fn same_name_candidates(
+    files: &[&Record],
+    names: &HashMap<String, Vec<(&Record, &Declaration)>>,
+) -> Vec<serde_json::Value> {
+    let mut candidates = Vec::new();
+    let mut seen = BTreeSet::new();
+    for f in files {
+        for d in &f.declarations {
+            if let Some(matches) = names.get(&d.name.to_lowercase()) {
+                for (other, od) in matches {
+                    if f.path != other.path
+                        && d.kind == od.kind
+                        && !(d.signature.contains("expect ")
+                            || d.signature.contains("actual ")
+                            || od.signature.contains("expect ")
+                            || od.signature.contains("actual "))
+                        && seen.insert((f.path.clone(), d.line, other.path.clone(), od.line))
+                    {
+                        candidates.push(serde_json::json!({"name":d.name,"path":f.path,"line":d.line,"other_path":other.path,"other_line":od.line}));
+                    }
+                }
+            }
+        }
+    }
+    candidates
+}
+fn similar_candidates(
+    files: &[&Record],
+    inverted: &HashMap<&str, Vec<(&Record, &Declaration)>>,
+) -> Vec<serde_json::Value> {
+    let mut similar = Vec::new();
+    for f in files {
+        for d in &f.declarations {
+            if d.fingerprint.len() < 5 {
+                continue;
+            }
+            let mut hits: HashMap<(&str, usize), (&Record, &Declaration, usize)> = HashMap::new();
+            for feature in &d.fingerprint {
+                if let Some(postings) = inverted.get(feature.as_str()) {
+                    if postings.len() > 40 {
+                        continue;
+                    }
+                    for (other, od) in postings {
+                        if f.path == other.path || d.name == od.name || d.kind != od.kind {
+                            continue;
+                        }
+                        let entry = hits.entry((&other.path, od.line)).or_insert((other, od, 0));
+                        entry.2 += 1;
+                    }
+                }
+            }
+            for (_, (other, od, count)) in hits {
+                let min = d.fingerprint.len().min(od.fingerprint.len());
+                if count >= 5 && count * 100 >= min * 55 {
+                    similar.push(serde_json::json!({"path":f.path,"line":d.line,"name":d.name,"other_path":other.path,"other_line":od.line,"other_name":od.name,"shared_lines":count,"smaller_fingerprint_lines":min}));
+                }
+            }
+        }
+    }
+    similar.sort_by(|a, b| {
+        b["shared_lines"]
+            .as_u64()
+            .cmp(&a["shared_lines"].as_u64())
+            .then_with(|| a["path"].as_str().cmp(&b["path"].as_str()))
+            .then_with(|| a["other_path"].as_str().cmp(&b["other_path"].as_str()))
+    });
+    similar
 }
