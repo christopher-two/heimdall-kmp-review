@@ -18,6 +18,10 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Action {
+    GradleGraph {
+        #[arg(long)]
+        offline: bool,
+    },
     MarkReviewed {
         #[arg(long)]
         module: String,
@@ -41,6 +45,8 @@ enum Action {
         module: Option<String>,
         #[arg(long, default_value_t = 0)]
         offset: usize,
+        #[arg(long)]
+        gradle_graph: Option<PathBuf>,
     },
     Prepare {
         #[arg(long, default_value_t = 8)]
@@ -131,6 +137,9 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
     let repo = fs::canonicalize(&cli.repo)?;
     match cli.command {
+        Action::GradleGraph { offline } => {
+            audit::gradle_graph(&repo, offline)?;
+        }
         Action::MarkReviewed {
             module,
             snapshot,
@@ -153,6 +162,7 @@ fn main() -> Result<()> {
             cache_dir,
             module,
             offset,
+            gradle_graph,
         } => {
             audit::run(
                 &repo,
@@ -161,6 +171,7 @@ fn main() -> Result<()> {
                 cache_dir.as_deref(),
                 module.as_deref(),
                 offset,
+                gradle_graph.as_deref(),
             )?;
         }
         Action::Find { query, limit } => {

@@ -1,0 +1,15 @@
+import groovy.json.JsonOutput
+import org.gradle.api.artifacts.ProjectDependency
+
+gradle.projectsEvaluated {
+    def modules = gradle.rootProject.allprojects.collect { project ->
+        def edges = []
+        project.configurations.each { config ->
+            config.dependencies.withType(ProjectDependency).each { dep ->
+                edges.add([configuration: config.name, target: dep.path])
+            }
+        }
+        [path: project.path, directory: project.projectDir.toString(), dependencies: edges]
+    }
+    println('HEIMDALL_GRAPH_V1:' + JsonOutput.toJson([modules: modules]))
+}

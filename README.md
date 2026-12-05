@@ -51,3 +51,20 @@ Repite `--file` por cada archivo revisado. El comando verifica el inventario y l
 ## Desarrollo
 
 Consulta el [plan de desarrollo](docs/ROADMAP.md) y el [historial de cambios](CHANGELOG.md).
+
+## Grafo obtenido de Gradle
+
+```sh
+./target/release/kmp-review --repo /ruta/al/proyecto gradle-graph --offline
+```
+
+Consulta las dependencias de proyecto declaradas en configuraciones después de aplicar plugins en el build raíz. Es una operación separada de `audit`: **ejecuta el wrapper y los scripts del proyecto**, que pueden escribir archivos o acceder a red. `--offline` restringe las descargas de Gradle, no el código del build. El resultado no incluye automáticamente builds incluidos, resolución de artefactos, transitivas ni ubicaciones de origen. Véase [la decisión de diseño](docs/decisions/0001-gradle-graph.md).
+
+Para incorporar el resultado en una unidad, genera el JSON y entrégalo explícitamente:
+
+```sh
+./target/release/kmp-review --repo /ruta/al/proyecto gradle-graph --offline > /tmp/gradle-graph.json
+./target/release/kmp-review --repo /ruta/al/proyecto audit --module composeApp --gradle-graph /tmp/gradle-graph.json
+```
+
+La auditoría verifica que el grafo provenga de la misma ruta de proyecto, pero no que se haya generado con la misma captura de archivos; vuelve a generarlo después de cambiar el build. El análisis estático y el evaluado se muestran por separado.

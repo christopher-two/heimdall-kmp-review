@@ -195,7 +195,30 @@ pub fn run(
     cache_dir: Option<&Path>,
     module_filter: Option<&str>,
     offset: usize,
+    gradle_graph_path: Option<&Path>,
 ) -> Result<()> {
+    let external_graph: Option<serde_json::Value> = if let Some(path) = gradle_graph_path {
+        let g: serde_json::Value =
+            serde_json::from_slice(&fs::read(path).context("No se pudo leer el grafo Gradle")?)?;
+        let modules = g["graph"]["modules"]
+            .as_array()
+            .context("Grafo Gradle sin módulos")?;
+        if g["source"] != "gradle_projects_evaluated"
+            || !modules.iter().any(|m| {
+                m["path"] == ":"
+                    && m["directory"]
+                        .as_str()
+                        .and_then(|p| fs::canonicalize(p).ok())
+                        .as_deref()
+                        == Some(repo)
+            })
+        {
+            bail!("El grafo no corresponde al repositorio seleccionado");
+        }
+        Some(g)
+    } else {
+        None
+    };
     let rules: Vec<serde_json::Value> = match profile {
         None => vec![],
         Some("jukskani") => serde_json::from_str(include_str!("../profiles/jukskani/rules.json"))?,
@@ -395,6 +418,19 @@ pub fn run(
             let resolved=if kind=="literal" {Some(target.to_owned())} else if matching.len()==1 {Some(format!(":{}", matching[0].replace('/', ":")))} else {None};
             serde_json::json!({"path":f.path,"line":line,"syntax":kind,"expression":target,"target":resolved})
         })).collect();
+        let gradle_path = if module.is_empty() {
+            ":".to_owned()
+        } else {
+            format!(":{}", module.replace('/', ":"))
+        };
+        let evaluated = external_graph
+            .as_ref()
+            .and_then(|g| g["graph"]["modules"].as_array())
+            .and_then(|ms| {
+                ms.iter()
+                    .find(|m| m["path"].as_str() == Some(gradle_path.as_str()))
+            })
+            .map(|m| &m["dependencies"]);
         let mut similar = Vec::new();
         for f in &files {
             for d in &f.declarations {
@@ -447,12 +483,12 @@ pub fn run(
             units.push(serde_json::json!({"module":module,"file_count":files.len(),"signals_total":signals.len(),"same_name_candidates_total":candidates.len(),"similar_candidates_total":similar.len(),"review_status":status,"reviewed_files_declared":reviewed,"reviewer":attestation.map(|a|&a.reviewer)}));
             continue;
         }
-        units.push(serde_json::json!({"module":module,"files":file_paths,"file_count":files.len(),"source_sets":files.iter().filter_map(|f|f.source_set.as_ref()).collect::<BTreeSet<_>>(),"dependency_graph_status":"parcial_no_resuelve_plugins_ni_transitivas","declared_project_dependencies":deps,"rules":applicable,"signals_total":signals.len(),"signals":signals.iter().skip(offset).take(cap).collect::<Vec<_>>(),"signals_next_offset":if offset.saturating_add(cap)<signals.len(){Some(offset+cap)}else{None},"similar_candidates_total":similar.len(),"similar_candidates":similar.iter().skip(offset).take(cap).collect::<Vec<_>>(),"similar_next_offset":if offset.saturating_add(cap)<similar.len(){Some(offset+cap)}else{None},"same_name_candidates_total":candidates.len(),"same_name_candidates":candidates.iter().skip(offset).take(cap).collect::<Vec<_>>(),"candidates_next_offset":if offset.saturating_add(cap)<candidates.len(){Some(offset+cap)}else{None},"review_status":status,"reviewed_files_declared":reviewed,"reviewer":attestation.map(|a|&a.reviewer)}));
+        units.push(serde_json::json!({"module":module,"files":file_paths,"file_count":files.len(),"source_sets":files.iter().filter_map(|f|f.source_set.as_ref()).collect::<BTreeSet<_>>(),"dependency_graph_status":"parcial_no_resuelve_plugins_ni_transitivas","declared_project_dependencies":deps,"gradle_evaluated_dependencies":evaluated,"rules":applicable,"signals_total":signals.len(),"signals":signals.iter().skip(offset).take(cap).collect::<Vec<_>>(),"signals_next_offset":if offset.saturating_add(cap)<signals.len(){Some(offset+cap)}else{None},"similar_candidates_total":similar.len(),"similar_candidates":similar.iter().skip(offset).take(cap).collect::<Vec<_>>(),"similar_next_offset":if offset.saturating_add(cap)<similar.len(){Some(offset+cap)}else{None},"same_name_candidates_total":candidates.len(),"same_name_candidates":candidates.iter().skip(offset).take(cap).collect::<Vec<_>>(),"candidates_next_offset":if offset.saturating_add(cap)<candidates.len(){Some(offset+cap)}else{None},"review_status":status,"reviewed_files_declared":reviewed,"reviewer":attestation.map(|a|&a.reviewer)}));
     }
     println!(
         "{}",
         serde_json::to_string_pretty(
-            &serde_json::json!({"scope":"working_tree_git_tracked_and_untracked_nonignored","profile":profile,"coverage":{"indexed_files":records.len(),"failed_files":errors,"changed_during_scan":changed,"semantic_reviewed_files_declared":progress.modules.values().map(|a|a.files.len()).sum::<usize>(),"units_total":project_units_total,"units_with_attestation":progress.modules.len(),"units_returned":units.len(),"inventory_changed":inventory_changed},"cache":{"path":cache_path,"reused":reused,"parsed":updated},"snapshot_status":if !errors.is_empty(){"incompleto"}else if !changed.is_empty() || inventory_changed {"inestable"}else{"estable_no_atomico"},"snapshot_sha256":snapshot_id,"units":units,"limitations":["Inventario limitado a Kotlin, Gradle Kotlin y catálogo de versiones; Git ignora archivos excluidos.","Grafo parcial: dependencias literales y accessors heurísticos; plugins de convenciones, DSL dinámico, aliases y transitivas no se resuelven.","Señales y similitudes léxicas son candidatos; la comparación por líneas no comprende Kotlin ni prueba duplicación.","El avance es declarado por el revisor; no demuestra que se haya revisado semánticamente cada archivo.","El snapshot no es atómico: archivos nuevos durante el análisis podrían no aparecer."]})
+            &serde_json::json!({"scope":"working_tree_git_tracked_and_untracked_nonignored","gradle_graph_input":gradle_graph_path,"profile":profile,"coverage":{"indexed_files":records.len(),"failed_files":errors,"changed_during_scan":changed,"semantic_reviewed_files_declared":progress.modules.values().map(|a|a.files.len()).sum::<usize>(),"units_total":project_units_total,"units_with_attestation":progress.modules.len(),"units_returned":units.len(),"inventory_changed":inventory_changed},"cache":{"path":cache_path,"reused":reused,"parsed":updated},"snapshot_status":if !errors.is_empty(){"incompleto"}else if !changed.is_empty() || inventory_changed {"inestable"}else{"estable_no_atomico"},"snapshot_sha256":snapshot_id,"units":units,"limitations":["Inventario limitado a Kotlin, Gradle Kotlin y catálogo de versiones; Git ignora archivos excluidos.","Análisis estático parcial; un grafo evaluado adicional puede haberse generado en otro momento y no está vinculado al snapshot.","Señales y similitudes léxicas son candidatos; la comparación por líneas no comprende Kotlin ni prueba duplicación.","El avance es declarado por el revisor; no demuestra que se haya revisado semánticamente cada archivo.","El snapshot no es atómico: archivos nuevos durante el análisis podrían no aparecer."]})
         )?
     );
     Ok(())
@@ -546,4 +582,122 @@ pub fn mark(
     fs::rename(tmp, progress_path)?;
     println!("Registro guardado para {module}; el avance es declarado por el revisor.");
     Ok(())
+}
+
+/// Executes the repository's Gradle wrapper and reads declared project dependencies
+/// after Gradle evaluates build scripts and convention plugins.
+pub fn gradle_graph(repo: &Path, offline: bool) -> Result<()> {
+    let wrapper = repo.join("gradlew");
+    if !wrapper.is_file() {
+        bail!("No existe gradlew en la raíz del repositorio");
+    }
+    let script = std::env::temp_dir().join(format!(
+        "heimdall-gradle-{}-{}.gradle",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)?
+            .as_nanos()
+    ));
+    fs::write(&script, include_str!("gradle/graph.init.gradle"))?;
+    let mut command = Command::new(wrapper);
+    command
+        .current_dir(repo)
+        .arg("--no-daemon")
+        .arg("--no-configuration-cache")
+        .arg("--console=plain")
+        .arg("--quiet")
+        .arg("--init-script")
+        .arg(&script);
+    if offline {
+        command.arg("--offline");
+    }
+    let output = command.arg("help").output();
+    let _ = fs::remove_file(&script);
+    let output = output.context("No se pudo iniciar el wrapper Gradle")?;
+    if !output.status.success() {
+        bail!("La configuración Gradle falló ({}). Ejecuta ./gradlew help para diagnosticar; Heimdall no publica la salida del build.",output.status);
+    }
+    let stdout = String::from_utf8(output.stdout).context("Gradle devolvió salida no UTF-8")?;
+    let lines: Vec<_> = stdout
+        .lines()
+        .filter_map(|l| l.strip_prefix("HEIMDALL_GRAPH_V1:"))
+        .collect();
+    let mut matched = Vec::new();
+    for line in lines {
+        let value: serde_json::Value =
+            serde_json::from_str(line).context("El grafo Gradle no es JSON válido")?;
+        let is_root = value["modules"].as_array().is_some_and(|ms| {
+            ms.iter().any(|m| {
+                m["path"].as_str() == Some(":")
+                    && m["directory"]
+                        .as_str()
+                        .and_then(|p| fs::canonicalize(p).ok())
+                        .as_deref()
+                        == Some(repo)
+            })
+        });
+        if is_root {
+            matched.push(value);
+        }
+    }
+    if matched.len() != 1 {
+        bail!(
+            "Gradle no devolvió exactamente un grafo del build raíz; se recibieron {}",
+            matched.len()
+        );
+    }
+    let data = matched.remove(0);
+    println!(
+        "{}",
+        serde_json::to_string_pretty(
+            &serde_json::json!({"source":"gradle_projects_evaluated","scope":"root_build_project_dependencies","graph":data,"limitations":["Configuraciones declaradas después de evaluar el build; no resuelve dependencias externas ni construye un grafo transitivo.","No incluye automáticamente proyectos de builds incluidos ni identifica la línea fuente de las dependencias.","El wrapper ejecuta código del build objetivo y puede acceder a red o modificar archivos."]})
+        )?
+    );
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn groups_serialized_fields_and_recognizes_gradle_references() {
+        let modules = BTreeSet::from(["feature/example/domain".to_string()]);
+        let decl = Regex::new(
+            r"\b(class|interface|object|fun|typealias)\s+(?:<[^>]+>\s*)?([A-Za-z_][A-Za-z0-9_]*)",
+        )
+        .unwrap();
+        let dep = Regex::new(r#"project\s*\(\s*["'](:[^"']+)["']\s*\)"#).unwrap();
+        let accessor = Regex::new(r"\bprojects\.([A-Za-z_][A-Za-z0-9_.]*)").unwrap();
+        let record = parse("feature/example/domain/Dto.kt", b"@SerialName(\"one\") val one: String\n@SerialName(\"two\") val two: String\nclass FirstUseCase\nclass SecondUseCase\n", &modules, &decl, &dep, &accessor);
+        assert_eq!(
+            record
+                .signals
+                .iter()
+                .filter(|s| s.kind == "domain_serializacion_candidato")
+                .count(),
+            1
+        );
+        assert_eq!(
+            record
+                .signals
+                .iter()
+                .filter(|s| s.kind == "varios_usecases_candidato")
+                .count(),
+            1
+        );
+        let build = parse(
+            "feature/example/domain/build.gradle.kts",
+            b"implementation(projects.core.model)\nimplementation(project(\":core:ui\"))\n",
+            &modules,
+            &decl,
+            &dep,
+            &accessor,
+        );
+        assert!(build
+            .dependencies
+            .iter()
+            .any(|d| d == "1:accessor:core.model"));
+        assert!(build.dependencies.iter().any(|d| d == "2:literal::core:ui"));
+    }
 }

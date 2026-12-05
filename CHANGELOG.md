@@ -2,6 +2,11 @@
 
 ## Sin publicar
 
+- Añadida integración opcional de un grafo Gradle en `audit`, con comprobación de la raíz.
+- Añadido `gradle-graph` para consultar dependencias declaradas después de evaluar plugins y builds Gradle; comando explícito con opción offline.
+- Añadidos casos de regresión para agrupar señales y reconocer referencias Gradle directas.
+- Documentados límites, efectos y comprobación en Jukskani.
+
 - Publicación inicial de Heimdall: herramientas Rust para preparar revisiones, buscar declaraciones e inventariar proyectos KMP por módulo.
 - Auditoría incremental con señales heurísticas, candidatos de similitud, perfil de ejemplo y seguimiento de cobertura declarada.
 - Limitaciones: el grafo Gradle es parcial, la revisión semántica requiere un agente externo y las capturas del árbol de trabajo no son atómicas.
