@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Documentado el estado verificable del plan de revisión, sus pruebas y las limitaciones de evaluación.
+
 - La exclusión de parejas expect/actual en candidatos de nombre igual se limita a casos convencionales inferidos; la versión de captura pasa a 17.
 
 - La preparación de métricas puede verificar preguntas y árbol Git contra ambas condiciones del benchmark.
