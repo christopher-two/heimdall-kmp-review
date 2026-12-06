@@ -87,6 +87,8 @@ kmp-review review-merge --result /tmp/revision-a.json --result /tmp/revision-b.j
 
 `review-package` requiere el detalle de un módulo y una auditoría estable. El resultado del revisor es JSON con `version` (1), `snapshot`, `module`, `reviewer`, `reviewed_files` (rutas), `findings` y `limitations`. Cada hallazgo tiene `id`, `title`, `path`, `line` (mayor que cero), `evidence` y `severity`. `review-merge` rechaza capturas distintas y conserva las revisiones sin fusionar ni validar sus afirmaciones. No ejecuta agentes ni registra su progreso automáticamente. El contenido de los paquetes puede tener truncamientos: consulta los offsets del informe.
 
+El paquete incluye `source` con el alcance de la auditoría, commit o índice cuando corresponda y perfil. En `context_coverage` indica, para señales y ambas listas de candidatos, cuántos elementos hay, cuáles se entregaron y los intervalos que faltan. Los intervalos son índices desde cero y el extremo `to_exclusive` no se incluye. Recupera las páginas faltantes con `audit --module ... --offset ...`, usando el mismo perfil, origen, versión de Heimdall y snapshot; no combines capturas diferentes. Los informes anteriores sin datos de paginación muestran cobertura `desconocido`. Estos campos describen las listas incluidas, no garantizan que el análisis detecte todas las posibles incidencias ni que el agente revise los archivos.
+
 Para contrastar los resultados con el inventario de cada módulo, proporciona todos los paquetes pertinentes al consolidar:
 
 ```sh

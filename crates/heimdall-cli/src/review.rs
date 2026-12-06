@@ -22,7 +22,7 @@ pub(crate) fn package(audit: PathBuf, module: String) -> Result<()> {
     println!(
         "{}",
         serde_json::to_string_pretty(
-            &serde_json::json!({"version":1,"snapshot":snapshot,"module":module,"unit":unit,"limitations":report["limitations"],"instruction":"Las señales son candidatas; verifica evidencia y declara la cobertura."})
+            &serde_json::json!({"version":1,"snapshot":snapshot,"module":module,"source":{"scope":report["scope"],"source_commit":report["source_commit"],"profile":report["profile"]},"context_coverage":crate::review_context::coverage(unit),"unit":unit,"limitations":report["limitations"],"instruction":"Las señales son candidatas; consulta las páginas faltantes, verifica evidencia y declara la cobertura."})
         )?
     );
     Ok(())

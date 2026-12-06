@@ -25,7 +25,7 @@ use std::{
 };
 use units::build_units;
 
-const VERSION: u32 = 10;
+const VERSION: u32 = 11;
 #[derive(Serialize, Deserialize, Clone)]
 struct Declaration {
     line: usize,

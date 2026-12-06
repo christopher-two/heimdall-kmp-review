@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Los paquetes indican origen y páginas ausentes de señales y candidatos; el orden de similitudes desempata por ubicación y la versión de captura pasa a 11, por lo que hay que regenerar cachés y paquetes anteriores.
+
 - La consolidación de revisiones puede contrastar paquetes por módulo, rechazar rutas ajenas y calcular cobertura declarada y archivos pendientes.
 
 - La extracción automática para Gemini admite exclusiones por proyecto y rechaza patrones de posibles credenciales; vuelve a comprobar la política antes del envío.

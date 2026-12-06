@@ -140,3 +140,84 @@ fn merge_checks_package_inventory_and_summarizes_declared_coverage() {
     fs::write(&package, wrong.to_string()).unwrap();
     assert!(!run(&args).status.success());
 }
+
+#[test]
+fn package_reports_missing_pages_and_snapshot_source() {
+    let repo = tempfile::tempdir().unwrap();
+    assert!(Command::new("git")
+        .args(["init", "-q"])
+        .current_dir(repo.path())
+        .status()
+        .unwrap()
+        .success());
+    let module = repo.path().join("feature/ui");
+    fs::create_dir_all(&module).unwrap();
+    fs::write(module.join("build.gradle.kts"), "plugins {}\n").unwrap();
+    for name in ["A", "B", "C"] {
+        fs::write(module.join(format!("{name}.kt")), "class SameName\n").unwrap();
+    }
+    let audit = |offset: &str| {
+        let output = run(&[
+            "--repo",
+            repo.path().to_str().unwrap(),
+            "audit",
+            "--module",
+            "feature/ui",
+            "--limit",
+            "1",
+            "--offset",
+            offset,
+        ]);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap()
+    };
+    let make_package = |report: &serde_json::Value| {
+        let audit_file = repo.path().join("report.json");
+        fs::write(&audit_file, report.to_string()).unwrap();
+        let output = run(&[
+            "review-package",
+            "--audit",
+            audit_file.to_str().unwrap(),
+            "--module",
+            "feature/ui",
+        ]);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap()
+    };
+    let first_report = audit("0");
+    let first = make_package(&first_report);
+    assert_eq!(
+        first["source"]["scope"],
+        "working_tree_git_tracked_and_untracked_nonignored"
+    );
+    let coverage = &first["context_coverage"]["same_name_candidates"];
+    assert_eq!(coverage["status"], "parcial");
+    assert_eq!(
+        coverage["range"],
+        serde_json::json!({"from":0,"to_exclusive":1})
+    );
+    assert_eq!(coverage["missing_ranges"][0]["from"], 1);
+    let later = make_package(&audit("1"));
+    assert_eq!(later["snapshot"], first["snapshot"]);
+    assert_eq!(
+        later["context_coverage"]["same_name_candidates"]["missing_ranges"][0],
+        serde_json::json!({"from":0,"to_exclusive":1})
+    );
+    let mut old = first_report;
+    old["units"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("pagination");
+    assert_eq!(
+        make_package(&old)["context_coverage"]["same_name_candidates"]["status"],
+        "desconocido"
+    );
+}
