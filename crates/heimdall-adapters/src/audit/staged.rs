@@ -124,7 +124,40 @@ pub fn prepare_staged(repo: &Path, profile: Option<&str>, limit: usize) -> Resul
             &None,
         )?;
         let mut unit = result.remove(0);
-        for field in ["signals", "similar_candidates", "same_name_candidates"] {
+        let fields = ["signals", "similar_candidates", "same_name_candidates"];
+        let max_total = [
+            "signals_total",
+            "similar_candidates_total",
+            "same_name_candidates_total",
+        ]
+        .iter()
+        .filter_map(|key| unit[*key].as_u64())
+        .max()
+        .unwrap_or(0) as usize;
+        let mut offset = 100;
+        while offset < max_total {
+            let (_, mut page) = build_units(
+                &index.records,
+                &rules,
+                &index.modules,
+                &Progress::default(),
+                Some(&module),
+                100,
+                offset,
+                &None,
+            )?;
+            let page = page.remove(0);
+            for field in fields {
+                if let (Some(destination), Some(source)) =
+                    (unit[field].as_array_mut(), page[field].as_array())
+                {
+                    destination.extend(source.iter().cloned());
+                }
+            }
+            offset += 100;
+        }
+        for field in fields {
+            let mut filtered_total = 0;
             if let Some(items) = unit[field].as_array_mut() {
                 for (position, item) in items.iter_mut().enumerate() {
                     item["candidate_index"] = json!(position);
@@ -135,8 +168,10 @@ pub fn prepare_staged(repo: &Path, profile: Option<&str>, limit: usize) -> Resul
                             .as_str()
                             .is_some_and(|p| changed.contains(p))
                 });
+                filtered_total = items.len();
                 items.truncate(limit.min(100));
             }
+            unit[format!("{field}_changed_total")] = json!(filtered_total);
         }
         units.push(unit);
     }
@@ -163,7 +198,7 @@ pub fn prepare_staged(repo: &Path, profile: Option<&str>, limit: usize) -> Resul
     let diff: String = diff.chars().take(32000).collect();
     index.recheck(repo)?;
     Ok(
-        json!({"version":1,"scope":"git_index_blobs","snapshot":index.snapshot,"source_index":index.source.identity().revision,"profile":profile,"changes":changes,"diff":diff,"diff_truncated":diff_truncated,"units":units,"limitations":["Las listas se filtran después de un máximo de 100 candidatos por módulo; pueden omitirse coincidencias.","La selección se limita a archivos modificados, no a líneas cambiadas.","Señales y similitudes son candidatas, no hallazgos.","La captura rechaza conflictos, submódulos y enlaces simbólicos."]}),
+        json!({"version":1,"scope":"git_index_blobs","snapshot":index.snapshot,"source_index":index.source.identity().revision,"profile":profile,"changes":changes,"diff":diff,"diff_truncated":diff_truncated,"units":units,"limitations":["Las listas filtradas se limitan mediante --limit; pueden omitirse coincidencias adicionales.","La selección se limita a archivos modificados, no a líneas cambiadas.","Señales y similitudes son candidatas, no hallazgos.","La captura rechaza conflictos, submódulos y enlaces simbólicos."]}),
     )
 }
 pub fn staged_context(
