@@ -66,20 +66,34 @@ fn rules(profile: Option<&str>) -> Result<Vec<Value>> {
         Some(_) => bail!("Perfil desconocido"),
     }
 }
-fn changes(repo: &Path) -> Result<Vec<Value>> {
-    let out = Command::new("git")
+fn base_commit(repo: &Path) -> Result<Option<String>> {
+    let output = Command::new("git")
         .arg("-C")
         .arg(repo)
-        .args([
-            "diff",
-            "--cached",
-            "--no-ext-diff",
-            "--no-renames",
-            "--name-status",
-            "-z",
-            "--",
-        ])
+        .args(["rev-parse", "--verify", "--quiet", "HEAD^{commit}"])
         .output()?;
+    if output.status.success() {
+        return Ok(Some(String::from_utf8(output.stdout)?.trim().to_owned()));
+    }
+    if output.status.code() == Some(1) {
+        return Ok(None);
+    }
+    bail!("No se pudo identificar el commit base de staging")
+}
+fn changes(repo: &Path, base: Option<&str>) -> Result<Vec<Value>> {
+    let mut command = Command::new("git");
+    command.arg("-C").arg(repo).args([
+        "diff",
+        "--cached",
+        "--no-ext-diff",
+        "--no-renames",
+        "--name-status",
+        "-z",
+    ]);
+    if let Some(base) = base {
+        command.arg(base);
+    }
+    let out = command.arg("--").output()?;
     if !out.status.success() {
         bail!("No se pudo leer el diff staged");
     }
@@ -97,15 +111,21 @@ fn changes(repo: &Path) -> Result<Vec<Value>> {
         .collect()
 }
 pub fn prepare_staged(repo: &Path, profile: Option<&str>, limit: usize) -> Result<Value> {
+    let base = base_commit(repo)?;
     let index = Index::open(repo, profile)?;
-    let changes = changes(repo)?;
+    let changes = changes(repo, base.as_deref())?;
     let changed: BTreeSet<&str> = changes
         .iter()
         .filter(|x| x["status"] != "D")
         .filter_map(|x| x["path"].as_str())
         .collect();
-    let changed_declarations =
-        super::staged_changes::changed_declarations(repo, &index.records, &changes, limit)?;
+    let changed_declarations = super::staged_changes::changed_declarations(
+        repo,
+        &index.records,
+        &changes,
+        limit,
+        base.as_deref(),
+    )?;
     let rules = rules(profile)?;
     let mut units = Vec::new();
     let modules: BTreeSet<_> = index
@@ -189,20 +209,19 @@ pub fn prepare_staged(repo: &Path, profile: Option<&str>, limit: usize) -> Resul
         }
         units.push(unit);
     }
-    let output = Command::new("git")
-        .arg("-C")
-        .arg(repo)
-        .args([
-            "diff",
-            "--cached",
-            "--no-ext-diff",
-            "--no-renames",
-            "--unified=3",
-            "--",
-            "*.kt",
-            "*.kts",
-            "libs.versions.toml",
-        ])
+    let mut command = Command::new("git");
+    command.arg("-C").arg(repo).args([
+        "diff",
+        "--cached",
+        "--no-ext-diff",
+        "--no-renames",
+        "--unified=3",
+    ]);
+    if let Some(base) = base.as_deref() {
+        command.arg(base);
+    }
+    let output = command
+        .args(["--", "*.kt", "*.kts", "libs.versions.toml"])
         .output()?;
     if !output.status.success() {
         bail!("No se pudo leer el diff staged");
@@ -211,8 +230,11 @@ pub fn prepare_staged(repo: &Path, profile: Option<&str>, limit: usize) -> Resul
     let diff_truncated = diff.chars().count() > 32000;
     let diff: String = diff.chars().take(32000).collect();
     index.recheck(repo)?;
+    if base_commit(repo)? != base {
+        bail!("El commit base cambió durante la consulta");
+    }
     Ok(
-        json!({"version":1,"scope":"git_index_blobs","snapshot":index.snapshot,"source_index":index.source.identity().revision,"profile":profile,"changes":changes,"changed_declarations":changed_declarations,"diff":diff,"diff_truncated":diff_truncated,"units":units,"limitations":["Las listas filtradas se limitan mediante --limit; pueden omitirse coincidencias adicionales.","La selección se limita a archivos modificados, no a líneas cambiadas.","Señales y similitudes son candidatas, no hallazgos.","La captura rechaza conflictos, submódulos y enlaces simbólicos."]}),
+        json!({"version":1,"scope":"git_index_blobs","snapshot":index.snapshot,"source_index":index.source.identity().revision,"base_commit":base,"profile":profile,"changes":changes,"changed_declarations":changed_declarations,"diff":diff,"diff_truncated":diff_truncated,"units":units,"limitations":["Las listas filtradas se limitan mediante --limit; pueden omitirse coincidencias adicionales.","La selección se limita a archivos modificados, no a líneas cambiadas.","Señales y similitudes son candidatas, no hallazgos.","La captura rechaza conflictos, submódulos y enlaces simbólicos."]}),
     )
 }
 pub fn staged_context(

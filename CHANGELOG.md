@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- La revisión staged fija y registra el commit base del diff y comprueba si HEAD cambia durante la consulta.
+
 - La revisión staged prioriza candidatos relacionados con declaraciones modificadas y señala incertidumbre ante borrados o análisis incompleto.
 
 - La revisión staged identifica declaraciones que intersecan líneas añadidas o modificadas; la versión de captura pasa a 15.

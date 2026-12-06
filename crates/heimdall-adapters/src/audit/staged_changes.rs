@@ -7,6 +7,7 @@ pub(super) fn changed_declarations(
     records: &[Record],
     changes: &[Value],
     limit: usize,
+    base: Option<&str>,
 ) -> Result<Value> {
     let hunk = Regex::new(r"(?m)^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")?;
     let mut declarations = Vec::new();
@@ -20,20 +21,19 @@ pub(super) fn changed_declarations(
             continue;
         };
         let pathspec = format!(":(literal){path}");
-        let out = Command::new("git")
-            .arg("-C")
-            .arg(repo)
-            .args([
-                "diff",
-                "--cached",
-                "--no-ext-diff",
-                "--no-textconv",
-                "--no-renames",
-                "--unified=0",
-                "--",
-                &pathspec,
-            ])
-            .output()?;
+        let mut command = Command::new("git");
+        command.arg("-C").arg(repo).args([
+            "diff",
+            "--cached",
+            "--no-ext-diff",
+            "--no-textconv",
+            "--no-renames",
+            "--unified=0",
+        ]);
+        if let Some(base) = base {
+            command.arg(base);
+        }
+        let out = command.args(["--", &pathspec]).output()?;
         if !out.status.success() {
             bail!("No se pudo analizar el diff staged de {path}");
         }

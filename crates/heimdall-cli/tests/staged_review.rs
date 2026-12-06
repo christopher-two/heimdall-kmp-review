@@ -48,6 +48,16 @@ fn staged_review_and_context_ignore_unstaged_edits_and_show_deletions() {
     );
     let report: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
     assert_eq!(report["scope"], "git_index_blobs");
+    let base = Command::new("git")
+        .arg("-C")
+        .arg(repo.path())
+        .args(["rev-parse", "HEAD"])
+        .output()
+        .unwrap();
+    assert_eq!(
+        report["base_commit"].as_str().unwrap(),
+        String::from_utf8(base.stdout).unwrap().trim()
+    );
     assert!(report["diff"]
         .as_str()
         .unwrap()
@@ -295,4 +305,27 @@ fn prioritizes_candidates_whose_declarations_intersect_changed_lines() {
     assert_eq!(candidates[1]["name"], "alpha");
     assert_eq!(candidates[1]["change_relation"], "mismo_archivo");
     assert_eq!(candidates[0]["candidate_index"], 1);
+}
+
+#[test]
+fn staged_review_records_unborn_repository_without_base_commit() {
+    let repo = tempfile::tempdir().unwrap();
+    git(repo.path(), &["init", "-q"]);
+    fs::write(repo.path().join("build.gradle.kts"), "plugins {}\n").unwrap();
+    fs::write(repo.path().join("New.kt"), "class New\n").unwrap();
+    git(repo.path(), &["add", "."]);
+    let output = Command::new(env!("CARGO_BIN_EXE_kmp-review"))
+        .arg("--repo")
+        .arg(repo.path())
+        .args(["prepare", "--staged-snapshot"])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(report["base_commit"].is_null());
+    assert!(report["diff"].as_str().unwrap().contains("class New"));
 }
