@@ -11,6 +11,7 @@ mod gradle;
 mod parsing;
 mod progress;
 mod staged;
+mod staged_changes;
 pub use staged::{prepare_staged, staged_context};
 #[cfg(test)]
 mod tests;
@@ -29,10 +30,11 @@ use std::{
 };
 use units::build_units;
 
-const VERSION: u32 = 14;
+const VERSION: u32 = 15;
 #[derive(Serialize, Deserialize, Clone)]
 struct Declaration {
     line: usize,
+    end_line: usize,
     name: String,
     kind: String,
     signature: String,

@@ -59,6 +59,11 @@ fn staged_review_and_context_ignore_unstaged_edits_and_show_deletions() {
         .iter()
         .any(|v| v["status"] == "D" && v["path"] == "feature/Old.kt"));
     assert_eq!(report["units"][0]["same_name_candidates_total"], 1);
+    assert!(report["changed_declarations"]["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|item| item["path"] == "feature/A.kt" && item["name"] == "shared"));
     let snapshot = report["snapshot"].as_str().unwrap();
     let context = run(&[
         "candidate-context",
@@ -201,4 +206,46 @@ fn changed_candidate_after_first_hundred_is_available_with_original_index() {
         String::from_utf8_lossy(&context.stderr)
     );
     assert!(String::from_utf8_lossy(&context.stdout).contains("lastItem"));
+}
+
+#[test]
+fn detects_only_declarations_intersecting_added_lines() {
+    let repo = tempfile::tempdir().unwrap();
+    git(repo.path(), &["init", "-q"]);
+    git(repo.path(), &["config", "user.name", "Fixture"]);
+    git(
+        repo.path(),
+        &["config", "user.email", "fixture@example.invalid"],
+    );
+    fs::write(repo.path().join("build.gradle.kts"), "plugins {}\n").unwrap();
+    let file = repo.path().join("Changes.kt");
+    fs::write(
+        &file,
+        "fun first() = 1\n\nfun second() = 2\n\nfun third() = 3\n",
+    )
+    .unwrap();
+    git(repo.path(), &["add", "."]);
+    git(repo.path(), &["commit", "-qm", "base"]);
+    fs::write(
+        &file,
+        "fun first() = 1\n\nfun second() = 9\n\nfun third() = 3\n",
+    )
+    .unwrap();
+    git(repo.path(), &["add", "Changes.kt"]);
+    let output = Command::new(env!("CARGO_BIN_EXE_kmp-review"))
+        .arg("--repo")
+        .arg(repo.path())
+        .args(["prepare", "--staged-snapshot"])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let items = report["changed_declarations"]["items"].as_array().unwrap();
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0]["name"], "second");
+    assert_eq!(items[0]["changed_ranges"][0]["start"], 3);
 }

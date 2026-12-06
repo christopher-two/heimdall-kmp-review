@@ -104,6 +104,8 @@ pub fn prepare_staged(repo: &Path, profile: Option<&str>, limit: usize) -> Resul
         .filter(|x| x["status"] != "D")
         .filter_map(|x| x["path"].as_str())
         .collect();
+    let changed_declarations =
+        super::staged_changes::changed_declarations(repo, &index.records, &changes, limit)?;
     let rules = rules(profile)?;
     let mut units = Vec::new();
     let modules: BTreeSet<_> = index
@@ -198,7 +200,7 @@ pub fn prepare_staged(repo: &Path, profile: Option<&str>, limit: usize) -> Resul
     let diff: String = diff.chars().take(32000).collect();
     index.recheck(repo)?;
     Ok(
-        json!({"version":1,"scope":"git_index_blobs","snapshot":index.snapshot,"source_index":index.source.identity().revision,"profile":profile,"changes":changes,"diff":diff,"diff_truncated":diff_truncated,"units":units,"limitations":["Las listas filtradas se limitan mediante --limit; pueden omitirse coincidencias adicionales.","La selección se limita a archivos modificados, no a líneas cambiadas.","Señales y similitudes son candidatas, no hallazgos.","La captura rechaza conflictos, submódulos y enlaces simbólicos."]}),
+        json!({"version":1,"scope":"git_index_blobs","snapshot":index.snapshot,"source_index":index.source.identity().revision,"profile":profile,"changes":changes,"changed_declarations":changed_declarations,"diff":diff,"diff_truncated":diff_truncated,"units":units,"limitations":["Las listas filtradas se limitan mediante --limit; pueden omitirse coincidencias adicionales.","La selección se limita a archivos modificados, no a líneas cambiadas.","Señales y similitudes son candidatas, no hallazgos.","La captura rechaza conflictos, submódulos y enlaces simbólicos."]}),
     )
 }
 pub fn staged_context(

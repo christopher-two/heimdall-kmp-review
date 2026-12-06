@@ -78,6 +78,8 @@ fn collect_declarations(node: tree_sitter::Node<'_>, bytes: &[u8], out: &mut Vec
                 preview,
                 multiplatform,
                 line: node.start_position().row + 1,
+                end_line: (node.end_position().row + usize::from(node.end_position().column > 0))
+                    .max(node.start_position().row + 1),
                 kind: kind.into(),
                 name: name.utf8_text(bytes).unwrap_or("").to_owned(),
                 signature,

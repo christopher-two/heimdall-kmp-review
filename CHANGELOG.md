@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- La revisión staged identifica declaraciones que intersecan líneas añadidas o modificadas; la versión de captura pasa a 15.
+
 - Añadida exportación sin etiquetas y comparación de revisión independiente para el corpus de evaluación.
 
 - Documentado un ensayo de selección limitada de herramienta por un modelo local, con sus decisiones por caso.
