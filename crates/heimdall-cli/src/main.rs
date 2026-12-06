@@ -1,4 +1,5 @@
 mod arguments;
+mod benchmark;
 mod evaluation;
 mod review;
 mod review_context;
@@ -14,6 +15,15 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
     let repo = fs::canonicalize(&cli.repo)?;
     match cli.command {
+        Action::BenchmarkRun {
+            dataset,
+            reviewer_dir,
+            heimdall,
+            image,
+        } => benchmark::run(&dataset, &reviewer_dir, &heimdall, &image)?,
+        Action::BenchmarkPrepareEvaluation { run, reference } => {
+            benchmark::prepare_evaluation(&run, &reference)?
+        }
         Action::CandidateContext {
             module,
             kind,

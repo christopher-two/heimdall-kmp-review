@@ -9,6 +9,22 @@ pub(crate) struct Cli {
 }
 #[derive(Subcommand)]
 pub(crate) enum Action {
+    BenchmarkRun {
+        #[arg(long)]
+        dataset: PathBuf,
+        #[arg(long)]
+        reviewer_dir: PathBuf,
+        #[arg(long)]
+        heimdall: PathBuf,
+        #[arg(long, default_value = "heimdall-eval:local")]
+        image: String,
+    },
+    BenchmarkPrepareEvaluation {
+        #[arg(long)]
+        run: PathBuf,
+        #[arg(long)]
+        reference: PathBuf,
+    },
     CandidateContext {
         #[arg(long)]
         module: String,

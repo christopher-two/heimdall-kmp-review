@@ -5,7 +5,7 @@ Heimdall ayuda a revisar arquitectura y código Kotlin Multiplatform. Las señal
 ## Pendiente, en orden
 
 1. [~] Grafo Gradle: consulta explícita del build raíz implementada; integración opcional en audit implementada; faltan builds incluidos, trazabilidad, transitivas y vinculación al snapshot.
-2. [~] Comando de métricas y corpus sintético inicial de cuatro casos; faltan validación independiente, corpus representativo, ejecución comparativa de agentes y medición de recursos.
+2. [~] Comando de métricas, corpus sintético y ejecutor aislado con medición básica; faltan validación independiente, corpus representativo y comparación real con un modelo local.
 3. [ ] Mejorar análisis de Kotlin, Compose y candidatos de reutilización.
 4. [~] Paquetes indican origen y páginas ausentes; consulta acotada por candidato para árbol de trabajo y staging; faltan commits, más contexto semántico y medición representativa de eficiencia.
 5. [~] Consolidar revisiones y cobertura declarada contra paquetes por módulo; faltan asignaciones, deduplicación y validación de evidencia.

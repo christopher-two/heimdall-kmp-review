@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Añadido ejecutor Rust de evaluación en contenedores sin red y corpus KMP sintético con etiquetas independientes aún pendientes.
+
 - Indexados source sets convencionales, relaciones expect/actual inferidas y serialización observada en domain; la versión de captura pasa a 13.
 
 - Añadidas revisión y consulta de candidatos desde blobs staged, con detección de índice obsoleto y aviso de truncamientos.

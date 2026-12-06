@@ -9,3 +9,5 @@ Para una evaluación real, prepara cambios sintéticos y una referencia revisada
 Hay un [corpus sintético inicial](../benchmarks/corpus/README.md) con cuatro casos y una plantilla ejecutable. Sus etiquetas son propuestas iniciales sin validación independiente, y todas las predicciones están pendientes. Es útil para preparar y comprobar el flujo; su tamaño no permite estimar la precisión o eficiencia de Heimdall. La comparación y el aislamiento de etiquetas todavía deben hacerse por separado.
 
 Se documentó una [primera comparación exploratoria](../benchmarks/results/2026-12-06-first-agent-comparison.md), con limitaciones de cegamiento y sin medición de recursos. También se inspeccionó por separado la salida del detector.
+
+La [evaluación aislada](../benchmarks/controlled/README.md) incluye un ejecutor Rust con contenedores sin red, corpus separado y referencias no montadas. Se verificó con un revisor simulado; sigue pendiente una ejecución con modelo local y la validación independiente de etiquetas.
