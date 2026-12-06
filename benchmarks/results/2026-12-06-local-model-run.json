@@ -1,0 +1,341 @@
+{
+  "baseline": {
+    "answers": [
+      {
+        "id": "case_001",
+        "answer": true,
+        "raw_tail": [
+          "",
+          "FILE /W ... (TRUNCATED)",
+          "YES",
+          "",
+          "[ PROMPT: 96.0 T/S | GENERATION: 27.7 T/S ]",
+          "",
+          "",
+          "EXITING..."
+        ]
+      },
+      {
+        "id": "case_002",
+        "answer": true,
+        "raw_tail": [
+          "",
+          "FILE /W ... (TRUNCATED)",
+          "YES",
+          "",
+          "[ PROMPT: 95.1 T/S | GENERATION: 30.4 T/S ]",
+          "",
+          "",
+          "EXITING..."
+        ]
+      },
+      {
+        "id": "case_003",
+        "answer": true,
+        "raw_tail": [
+          "",
+          "FILE /W ... (TRUNCATED)",
+          "YES",
+          "",
+          "[ PROMPT: 96.2 T/S | GENERATION: 29.6 T/S ]",
+          "",
+          "",
+          "EXITING..."
+        ]
+      },
+      {
+        "id": "case_004",
+        "answer": true,
+        "raw_tail": [
+          "",
+          "FILE /W ... (TRUNCATED)",
+          "YES",
+          "",
+          "[ PROMPT: 93.6 T/S | GENERATION: 28.3 T/S ]",
+          "",
+          "",
+          "EXITING..."
+        ]
+      },
+      {
+        "id": "case_005",
+        "answer": true,
+        "raw_tail": [
+          "",
+          "FILE /W ... (TRUNCATED)",
+          "YES",
+          "",
+          "[ PROMPT: 90.9 T/S | GENERATION: 27.4 T/S ]",
+          "",
+          "",
+          "EXITING..."
+        ]
+      },
+      {
+        "id": "case_006",
+        "answer": true,
+        "raw_tail": [
+          "",
+          "FILE /W ... (TRUNCATED)",
+          "YES",
+          "",
+          "[ PROMPT: 97.0 T/S | GENERATION: 28.5 T/S ]",
+          "",
+          "",
+          "EXITING..."
+        ]
+      }
+    ],
+    "detector": null,
+    "elapsed_ms_including_docker": 37861,
+    "exit_status": 0,
+    "max_rss_kib_reported_by_time": 1018280,
+    "project_tree": "642ff7e5ce795138afebbf24aa5578a2b7809a88",
+    "usage_reported_by_reviewer": null
+  },
+  "heimdall": {
+    "answers": [
+      {
+        "id": "case_001",
+        "answer": true,
+        "raw_tail": [
+          "",
+          "FILE /W ... (TRUNCATED)",
+          "YES",
+          "",
+          "[ PROMPT: 76.8 T/S | GENERATION: 20.9 T/S ]",
+          "",
+          "",
+          "EXITING..."
+        ]
+      },
+      {
+        "id": "case_002",
+        "answer": true,
+        "raw_tail": [
+          "",
+          "FILE /W ... (TRUNCATED)",
+          "YES",
+          "",
+          "[ PROMPT: 70.6 T/S | GENERATION: 18.8 T/S ]",
+          "",
+          "",
+          "EXITING..."
+        ]
+      },
+      {
+        "id": "case_003",
+        "answer": true,
+        "raw_tail": [
+          "",
+          "FILE /W ... (TRUNCATED)",
+          "YES",
+          "",
+          "[ PROMPT: 72.4 T/S | GENERATION: 20.9 T/S ]",
+          "",
+          "",
+          "EXITING..."
+        ]
+      },
+      {
+        "id": "case_004",
+        "answer": true,
+        "raw_tail": [
+          "",
+          "FILE /W ... (TRUNCATED)",
+          "YES",
+          "",
+          "[ PROMPT: 68.0 T/S | GENERATION: 18.3 T/S ]",
+          "",
+          "",
+          "EXITING..."
+        ]
+      },
+      {
+        "id": "case_005",
+        "answer": true,
+        "raw_tail": [
+          "",
+          "FILE /W ... (TRUNCATED)",
+          "YES",
+          "",
+          "[ PROMPT: 67.6 T/S | GENERATION: 16.5 T/S ]",
+          "",
+          "",
+          "EXITING..."
+        ]
+      },
+      {
+        "id": "case_006",
+        "answer": true,
+        "raw_tail": [
+          "",
+          "FILE /W ... (TRUNCATED)",
+          "YES",
+          "",
+          "[ PROMPT: 71.4 T/S | GENERATION: 15.2 T/S ]",
+          "",
+          "",
+          "EXITING..."
+        ]
+      }
+    ],
+    "detector": {
+      "coverage": {
+        "changed_during_scan": [],
+        "failed_files": [],
+        "indexed_files": 10,
+        "inventory_changed": false,
+        "semantic_reviewed_files_declared": 0,
+        "units_returned": 2,
+        "units_total": 2,
+        "units_with_attestation": 0
+      },
+      "notice": "Candidatos y señales por módulo, hasta 100 por lista; requieren comparación independiente con las referencias.",
+      "snapshot": "50ced3483006f1ef83fb8b90f904722b9135fc015d6db9b5631a690f1e0e662f",
+      "units": [
+        {
+          "candidates_next_offset": null,
+          "declared_project_dependencies": [],
+          "dependency_graph_status": "parcial_no_resuelve_plugins_ni_transitivas",
+          "expect_actual": [
+            {
+              "classification": "inferencia_sintactica",
+              "kind": "class",
+              "limitation": "Mismo nombre y paquete; no se resuelve el símbolo ni la configuración KMP.",
+              "line": 2,
+              "name": "PlatformClock",
+              "other_line": 2,
+              "other_path": "core/domain/src/commonMain/kotlin/example/domain/Platform.kt",
+              "other_role": "expect",
+              "other_source_set": "commonMain",
+              "package": "example.domain",
+              "path": "core/domain/src/androidMain/kotlin/example/domain/Platform.kt",
+              "role": "actual",
+              "source_set": "androidMain"
+            }
+          ],
+          "expect_actual_next_offset": null,
+          "expect_actual_total": 1,
+          "file_count": 4,
+          "files": [
+            "core/domain/build.gradle.kts",
+            "core/domain/src/androidMain/kotlin/example/domain/Platform.kt",
+            "core/domain/src/commonMain/kotlin/example/domain/Model.kt",
+            "core/domain/src/commonMain/kotlin/example/domain/Platform.kt"
+          ],
+          "gradle_evaluated_dependencies": null,
+          "module": "core/domain",
+          "pagination": {
+            "limit": 100,
+            "offset": 0
+          },
+          "review_status": "pendiente",
+          "reviewed_files_declared": 0,
+          "reviewer": null,
+          "rules": [],
+          "same_name_candidates": [],
+          "same_name_candidates_total": 0,
+          "signals": [
+            {
+              "evidence": "import kotlinx.serialization.Serializable",
+              "kind": "serializacion_en_domain_observada",
+              "line": 2,
+              "path": "core/domain/src/commonMain/kotlin/example/domain/Model.kt"
+            }
+          ],
+          "signals_next_offset": null,
+          "signals_total": 1,
+          "similar_candidates": [],
+          "similar_candidates_total": 0,
+          "similar_next_offset": null,
+          "source_sets": [
+            "androidMain",
+            "commonMain"
+          ]
+        },
+        {
+          "candidates_next_offset": null,
+          "declared_project_dependencies": [],
+          "dependency_graph_status": "parcial_no_resuelve_plugins_ni_transitivas",
+          "expect_actual": [],
+          "expect_actual_next_offset": null,
+          "expect_actual_total": 0,
+          "file_count": 6,
+          "files": [
+            "ui/build.gradle.kts",
+            "ui/src/commonMain/kotlin/example/ui/Alpha.kt",
+            "ui/src/commonMain/kotlin/example/ui/Beta.kt",
+            "ui/src/commonMain/kotlin/example/ui/Delta.kt",
+            "ui/src/commonMain/kotlin/example/ui/Epsilon.kt",
+            "ui/src/commonMain/kotlin/example/ui/Gamma.kt"
+          ],
+          "gradle_evaluated_dependencies": null,
+          "module": "ui",
+          "pagination": {
+            "limit": 100,
+            "offset": 0
+          },
+          "review_status": "pendiente",
+          "reviewed_files_declared": 0,
+          "reviewer": null,
+          "rules": [],
+          "same_name_candidates": [
+            {
+              "limitation": "La coincidencia de nombre no demuestra responsabilidad compartida.",
+              "line": 2,
+              "match_reason": "same_name_and_declaration_kind",
+              "name": "label",
+              "other_line": 2,
+              "other_path": "ui/src/commonMain/kotlin/example/ui/Gamma.kt",
+              "path": "ui/src/commonMain/kotlin/example/ui/Delta.kt"
+            }
+          ],
+          "same_name_candidates_total": 1,
+          "signals": [],
+          "signals_next_offset": null,
+          "signals_total": 0,
+          "similar_candidates": [
+            {
+              "different_fingerprint_lines": 0,
+              "limitation": "Similitud sintáctica y léxica; no determina responsabilidad ni equivalencia funcional.",
+              "line": 2,
+              "match_reason": "equal_small_composable_fingerprint",
+              "name": "Alpha",
+              "other_line": 2,
+              "other_name": "Beta",
+              "other_path": "ui/src/commonMain/kotlin/example/ui/Beta.kt",
+              "path": "ui/src/commonMain/kotlin/example/ui/Alpha.kt",
+              "same_body_structure": true,
+              "shared_lines": 2,
+              "smaller_fingerprint_lines": 2
+            }
+          ],
+          "similar_candidates_total": 1,
+          "similar_next_offset": null,
+          "source_sets": [
+            "commonMain"
+          ]
+        }
+      ]
+    },
+    "elapsed_ms_including_docker": 255605,
+    "exit_status": 0,
+    "max_rss_kib_reported_by_time": 1020972,
+    "project_tree": "642ff7e5ce795138afebbf24aa5578a2b7809a88",
+    "usage_reported_by_reviewer": null
+  },
+  "heimdall_sha256": "5e250d7a8753bc711b21fcc4abb5094b05207a8fc35dd27fc71a16e4125765b5",
+  "image": "heimdall-eval-ubuntu:local",
+  "image_id": "sha256:6cd2a858ff37b31395f6d480c4d1b88fd0179e8bb2236b3ddbcd6956c66a7971",
+  "limitations": [
+    "Red desactivada; el revisor debe incluir un modelo local o ser autónomo.",
+    "Solo se identifica el ejecutable del revisor; otros archivos de su paquete no están incluidos en esa huella.",
+    "La memoria máxima es informada por time para el proceso y puede no incluir todos los procesos descendientes.",
+    "Los resultados, tokens y costes comunicados por el revisor son declarados.",
+    "Las referencias no se montaron; este comando no calcula precisión."
+  ],
+  "reviewer_sha256": "8bed95b0c430ea1bc16c7cfcb52bfc8d51bb4fed2ab1d9feddc864099ab0be13",
+  "tasks_sha256": "d3c0da1409802758be0a5573c7bc76f50a499833fa71253baba844ea0bed6075",
+  "version": 1
+}

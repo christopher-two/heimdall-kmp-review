@@ -1,0 +1,38 @@
+[
+  {
+    "baseline": true,
+    "expected": true,
+    "heimdall": true,
+    "id": "case_001"
+  },
+  {
+    "baseline": true,
+    "expected": false,
+    "heimdall": true,
+    "id": "case_002"
+  },
+  {
+    "baseline": true,
+    "expected": true,
+    "heimdall": true,
+    "id": "case_003"
+  },
+  {
+    "baseline": true,
+    "expected": false,
+    "heimdall": true,
+    "id": "case_004"
+  },
+  {
+    "baseline": true,
+    "expected": false,
+    "heimdall": true,
+    "id": "case_005"
+  },
+  {
+    "baseline": true,
+    "expected": true,
+    "heimdall": true,
+    "id": "case_006"
+  }
+]

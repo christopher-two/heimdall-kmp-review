@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Documentado un ensayo exploratorio local con modelo pequeño, incluyendo resultados y límites metodológicos.
+
 - Verificada la recuperación de candidatos staged situados después de los primeros cien resultados.
 
 - La revisión staged filtra todas las páginas antes de limitar resultados y comunica cuántos candidatos cambiados existen.

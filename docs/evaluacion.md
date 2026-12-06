@@ -11,3 +11,5 @@ Hay un [corpus sintético inicial](../benchmarks/corpus/README.md) con cuatro ca
 Se documentó una [primera comparación exploratoria](../benchmarks/results/2026-12-06-first-agent-comparison.md), con limitaciones de cegamiento y sin medición de recursos. También se inspeccionó por separado la salida del detector.
 
 La [evaluación aislada](../benchmarks/controlled/README.md) incluye un ejecutor Rust con contenedores sin red, corpus separado y referencias no montadas. Se verificó con un revisor simulado; sigue pendiente una ejecución con modelo local y la validación independiente de etiquetas.
+
+Se realizó un [ensayo local exploratorio con modelo pequeño](../benchmarks/results/2026-12-06-local-model-run.md); el adaptador no es un agente autónomo y las etiquetas no están validadas.
