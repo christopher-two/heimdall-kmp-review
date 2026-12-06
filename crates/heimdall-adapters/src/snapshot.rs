@@ -3,8 +3,9 @@ use heimdall_core::{Snapshot, SnapshotIdentity};
 use std::{
     collections::BTreeMap,
     fs,
+    io::{BufRead, BufReader, Read, Write},
     path::{Component, Path, PathBuf},
-    process::Command,
+    process::{Child, Command, Stdio},
 };
 
 /// Captura de blobs de Git fijada a un objeto commit, sin aplicar filtros de checkout.
@@ -14,6 +15,65 @@ pub struct GitCommit {
     blobs: BTreeMap<String, String>,
 }
 impl GitCommit {
+    /// Read selected Git blobs in one process, without applying checkout filters.
+    pub fn read_each(
+        &self,
+        paths: &[String],
+        mut consume: impl FnMut(&str, &[u8]) -> Result<()>,
+    ) -> Result<()> {
+        if paths.is_empty() {
+            return Ok(());
+        }
+        struct Process(Child);
+        impl Drop for Process {
+            fn drop(&mut self) {
+                let _ = self.0.kill();
+                let _ = self.0.wait();
+            }
+        }
+        let mut child = Process(
+            Command::new("git")
+                .arg("-C")
+                .arg(&self.repo)
+                .args(["cat-file", "--batch"])
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::null())
+                .spawn()?,
+        );
+        let mut input = child.0.stdin.take().context("Git sin entrada")?;
+        let mut output = BufReader::new(child.0.stdout.take().context("Git sin salida")?);
+        for path in paths {
+            let oid = self
+                .blobs
+                .get(path)
+                .with_context(|| format!("Blob ausente: {path}"))?;
+            writeln!(input, "{oid}")?;
+            input.flush()?;
+            let mut header = String::new();
+            output.read_line(&mut header)?;
+            let mut parts = header.split_whitespace();
+            let returned = parts.next().context("Cabecera Git vacía")?;
+            let kind = parts.next().context("Tipo Git ausente")?;
+            let size: usize = parts.next().context("Tamaño Git ausente")?.parse()?;
+            if returned != oid || kind != "blob" || parts.next().is_some() {
+                bail!("Respuesta Git incompatible con el blob solicitado");
+            }
+            let mut bytes = vec![0; size];
+            output.read_exact(&mut bytes)?;
+            let mut newline = [0];
+            output.read_exact(&mut newline)?;
+            if newline != [b'\n'] {
+                bail!("Separador de blob Git inválido");
+            }
+            consume(path, &bytes)?;
+        }
+        drop(input);
+        if !child.0.wait()?.success() {
+            bail!("Falló la lectura de blobs Git");
+        }
+        Ok(())
+    }
     pub fn open_index(repo: &Path) -> Result<Self> {
         let output = Command::new("git")
             .arg("-C")
@@ -191,19 +251,21 @@ fn audit_source(
         .as_deref()
         .context("Commit sin identidad")?;
     let temp = tempfile::tempdir()?;
-    for path in source.paths()? {
-        if !(path.ends_with(".kt")
-            || path.ends_with(".kts")
-            || path.ends_with("libs.versions.toml"))
-        {
-            continue;
-        }
+    let paths: Vec<_> = source
+        .paths()?
+        .into_iter()
+        .filter(|path| {
+            path.ends_with(".kt") || path.ends_with(".kts") || path.ends_with("libs.versions.toml")
+        })
+        .collect();
+    source.read_each(&paths, |path, bytes| {
         let dest = temp.path().join(&path);
         if let Some(parent) = dest.parent() {
             fs::create_dir_all(parent)?;
         }
-        fs::write(dest, source.read(Path::new(&path))?)?;
-    }
+        fs::write(dest, bytes)?;
+        Ok(())
+    })?;
     for args in [&["init", "-q"][..], &["add", "-f", "--all"][..]] {
         if !Command::new("git")
             .arg("-C")
@@ -240,6 +302,34 @@ mod tests {
             .status()
             .unwrap()
             .success());
+    }
+    #[test]
+    fn batched_blobs_preserve_bytes_and_duplicate_objects() {
+        let temp = tempfile::tempdir().unwrap();
+        git(temp.path(), &["init", "-q"]);
+        let bytes = b"one\n\0two\n";
+        fs::write(temp.path().join("A.kt"), bytes).unwrap();
+        fs::write(temp.path().join("B.kt"), bytes).unwrap();
+        git(temp.path(), &["add", "."]);
+        let source = GitCommit::open_index(temp.path()).unwrap();
+        let paths = vec!["A.kt".to_owned(), "B.kt".to_owned()];
+        let mut seen = Vec::new();
+        source
+            .read_each(&paths, |path, content| {
+                seen.push((path.to_owned(), content.to_vec()));
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(
+            seen,
+            vec![
+                ("A.kt".to_owned(), bytes.to_vec()),
+                ("B.kt".to_owned(), bytes.to_vec())
+            ]
+        );
+        assert!(source
+            .read_each(&["missing.kt".into()], |_, _| Ok(()))
+            .is_err());
     }
     #[test]
     fn commit_reads_git_blob_instead_of_worktree_or_export_attributes() {

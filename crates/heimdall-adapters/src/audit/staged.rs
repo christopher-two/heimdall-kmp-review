@@ -32,16 +32,10 @@ impl Index {
         let dep = Regex::new(r#"project\s*\(\s*["'](:[^"']+)["']\s*\)"#)?;
         let accessor = Regex::new(r"\bprojects\.([A-Za-z_][A-Za-z0-9_.]*)")?;
         let mut records = Vec::new();
-        for path in &paths {
-            records.push(parse(
-                path,
-                &source.read(Path::new(path))?,
-                &modules,
-                &decl,
-                &dep,
-                &accessor,
-            ));
-        }
+        source.read_each(&paths, |path, bytes| {
+            records.push(parse(path, bytes, &modules, &decl, &dep, &accessor));
+            Ok(())
+        })?;
         let snapshot = snapshot(&records, profile)?;
         Ok(Self {
             source,

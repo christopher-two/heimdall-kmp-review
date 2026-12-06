@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Las capturas de commit y staging leen blobs mediante un proceso Git por lote, con comprobación de integridad del protocolo.
+
 - La revisión staged fija y registra el commit base del diff y comprueba si HEAD cambia durante la consulta.
 
 - La revisión staged prioriza candidatos relacionados con declaraciones modificadas y señala incertidumbre ante borrados o análisis incompleto.
