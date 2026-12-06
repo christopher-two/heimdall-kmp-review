@@ -81,6 +81,7 @@ pub fn prepare_candidates(repo: &Path, module: &str, limit: usize) -> Result<Dec
     if !(1..=10).contains(&limit) {
         bail!("El límite debe estar entre 1 y 10");
     }
+    let policy = super::decision_policy::Policy::load(repo)?;
     let cache = current_cache(repo)?;
     let id = snapshot(&cache.records, cache.profile.as_deref())?;
     let modules: BTreeSet<String> = cache.records.iter().map(|r| r.module.clone()).collect();
@@ -106,6 +107,8 @@ pub fn prepare_candidates(repo: &Path, module: &str, limit: usize) -> Result<Dec
         let b = pair["other_path"].as_str().context("Ruta ausente")?;
         let al = pair["line"].as_u64().context("Línea ausente")? as usize;
         let bl = pair["other_line"].as_u64().context("Línea ausente")? as usize;
+        policy.check_file(repo, a)?;
+        policy.check_file(repo, b)?;
         let context = format!(
             "Archivo A: {a}:{al}\n{}\n\nArchivo B: {b}:{bl}\n{}",
             excerpt(repo, a, al)?,
@@ -115,6 +118,7 @@ pub fn prepare_candidates(repo: &Path, module: &str, limit: usize) -> Result<Dec
             id: format!("pair_{i}"),
             category: Category::Duplicate,
             context,
+            source_paths: vec![a.into(), b.into()],
         });
     }
     Ok(DecisionInput {

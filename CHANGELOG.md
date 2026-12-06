@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- La extracción automática para Gemini admite exclusiones por proyecto y rechaza patrones de posibles credenciales; vuelve a comprobar la política antes del envío.
+
 - Añadido comando de evaluación para comparar resultados etiquetados, incluyendo cobertura y casos pareados.
 
 - GPUI incluye búsqueda global de componentes por nombre, módulo o ruta para proyectos abiertos.

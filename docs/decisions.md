@@ -22,4 +22,14 @@ cargo run -p kmp-review -- --repo /ruta/absoluta/proyecto decisions-candidates -
 cargo run -p kmp-review -- decisions-preview --input /tmp/heimdall-candidatos.json
 ```
 
-`decisions-candidates` usa la caché predeterminada de la última auditoría, comprueba sus huellas y prepara hasta diez pares de `similar_candidates`. Incluye hasta 30 líneas y 800 caracteres de cada declaración; puede no contener suficiente contexto. No envía datos. El archivo de entrada contiene fragmentos de código: guárdalo en una ubicación privada y elimínalo cuando ya no lo necesites. El filtrado no detecta secretos; es obligatorio inspeccionar la vista previa completa antes de ejecutar `decisions-run`. Si el árbol cambia después, el envío de una entrada marcada `local_index` se rechaza y debe generarse de nuevo. Esta protección no hace atómica la lectura ni valida entradas manuales.
+`decisions-candidates` usa la caché predeterminada de la última auditoría, comprueba sus huellas y prepara hasta diez pares de `similar_candidates`. Incluye hasta 30 líneas y 800 caracteres de cada declaración; puede no contener suficiente contexto. No envía datos. El archivo de entrada contiene fragmentos de código: guárdalo en una ubicación privada y elimínalo cuando ya no lo necesites.
+
+Para excluir archivos o directorios de la extracción automática, crea `.heimdall/decisions-exclude` en el proyecto auditado. Cada línea contiene una ruta relativa a la raíz; una ruta también excluye su contenido, y las líneas vacías o iniciadas por `#` se ignoran. No se admiten comodines ni rutas absolutas o con `..`. Ejemplo:
+
+```text
+# Código que no debe enviarse
+shared/src/commonMain/kotlin/privado/
+shared/src/commonMain/kotlin/Config.kt
+```
+
+La extracción revisa los archivos Kotlin completos en busca de algunos patrones de credenciales y rechaza toda la preparación si encuentra uno o una ruta excluida. Los candidatos automáticos incluyen sus rutas de origen; antes de enviar, se vuelven a comprobar el snapshot, las exclusiones actuales y los patrones. Las entradas automáticas anteriores sin rutas deben generarse de nuevo. Esta detección es heurística y no identifica todos los secretos, puede producir falsos positivos y no garantiza que un contexto editado corresponda a sus rutas. Las entradas manuales no se someten a estas comprobaciones. Revisa siempre la vista previa completa antes de autorizar cualquier envío; las lecturas tampoco son atómicas.

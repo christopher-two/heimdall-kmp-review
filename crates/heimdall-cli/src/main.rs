@@ -268,6 +268,7 @@ fn decisions_run(repo: &Path, path: &Path, confirm: &str) -> Result<()> {
     }
     if input.source.as_deref() == Some("local_index") {
         audit::validate_index_snapshot(repo, &input.snapshot)?;
+        audit::validate_candidate_policy(repo, &input)?;
     }
     let key = std::env::var("GEMINI_API_KEY")
         .map_err(|_| anyhow::anyhow!("GEMINI_API_KEY no está configurada"))?;

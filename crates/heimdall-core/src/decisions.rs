@@ -6,6 +6,8 @@ pub struct Candidate {
     pub id: String,
     pub category: Category,
     pub context: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub source_paths: Vec<String>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

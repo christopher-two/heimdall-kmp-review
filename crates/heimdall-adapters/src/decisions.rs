@@ -116,6 +116,7 @@ mod tests {
                 id: "a".into(),
                 category: Category::Duplicate,
                 context: "ExampleA and ExampleB".into(),
+                source_paths: vec![],
             }],
         };
         let payload = prepare(&input).unwrap();
