@@ -1,0 +1,258 @@
+{
+  "baseline": {
+    "answers": [
+      {
+        "answer": true,
+        "id": "case_001",
+        "raw_tail": "IDENCE. OUTPUT EXACTLY YES, NO, OR UNKNOWN.\nEVIDENCE:\n\nFILE /WORK/CORE/DOMAIN/SRC/ANDROIDMAIN/KOTLIN/EXAMPLE/DOMAIN/PLATFORM.KT\nPACKAGE EXAMPLE.DOMAIN\nACTUAL CLASS PLATFORMCLOCK ACTUAL CONSTRUCTOR() { ACTUAL FUN NOW(): LONG = 0 }\n\n\nFILE /WORK/CORE/DOMAIN/SRC/COMMONMAIN/KOTLIN/EXAMPLE/DOMAIN/MODEL.KT\nPACKAGE EXAMPLE.DOMAIN\nIMPORT KOTLINX.SERIALIZATION.SERIALIZABLE\n@SERIALIZABLE\nDATA CLASS MODEL(VAL ID: STRING)\n\n\nFILE /W ... (TRUNCATED)\nYES\n\n[ PROMPT: 51.4 T/S | GENERATION: 14.5 T/S ]\n\n\nEXITING...",
+        "selection_tail": null,
+        "tool_selection": null
+      },
+      {
+        "answer": null,
+        "id": "case_002",
+        "raw_tail": "CE. OUTPUT EXACTLY YES, NO, OR UNKNOWN.\nEVIDENCE:\n\nFILE /WORK/CORE/DOMAIN/SRC/ANDROIDMAIN/KOTLIN/EXAMPLE/DOMAIN/PLATFORM.KT\nPACKAGE EXAMPLE.DOMAIN\nACTUAL CLASS PLATFORMCLOCK ACTUAL CONSTRUCTOR() { ACTUAL FUN NOW(): LONG = 0 }\n\n\nFILE /WORK/CORE/DOMAIN/SRC/COMMONMAIN/KOTLIN/EXAMPLE/DOMAIN/MODEL.KT\nPACKAGE EXAMPLE.DOMAIN\nIMPORT KOTLINX.SERIALIZATION.SERIALIZABLE\n@SERIALIZABLE\nDATA CLASS MODEL(VAL ID: STRING)\n\n\nFILE /W ... (TRUNCATED)\nUNKNOWN\n\n[ PROMPT: 50.9 T/S | GENERATION: 13.3 T/S ]\n\n\nEXITING...",
+        "selection_tail": null,
+        "tool_selection": null
+      },
+      {
+        "answer": true,
+        "id": "case_003",
+        "raw_tail": "IDENCE. OUTPUT EXACTLY YES, NO, OR UNKNOWN.\nEVIDENCE:\n\nFILE /WORK/CORE/DOMAIN/SRC/ANDROIDMAIN/KOTLIN/EXAMPLE/DOMAIN/PLATFORM.KT\nPACKAGE EXAMPLE.DOMAIN\nACTUAL CLASS PLATFORMCLOCK ACTUAL CONSTRUCTOR() { ACTUAL FUN NOW(): LONG = 0 }\n\n\nFILE /WORK/CORE/DOMAIN/SRC/COMMONMAIN/KOTLIN/EXAMPLE/DOMAIN/MODEL.KT\nPACKAGE EXAMPLE.DOMAIN\nIMPORT KOTLINX.SERIALIZATION.SERIALIZABLE\n@SERIALIZABLE\nDATA CLASS MODEL(VAL ID: STRING)\n\n\nFILE /W ... (TRUNCATED)\nYES\n\n[ PROMPT: 49.4 T/S | GENERATION: 12.5 T/S ]\n\n\nEXITING...",
+        "selection_tail": null,
+        "tool_selection": null
+      },
+      {
+        "answer": null,
+        "id": "case_004",
+        "raw_tail": "NCE. OUTPUT EXACTLY YES, NO, OR UNKNOWN.\nEVIDENCE:\n\nFILE /WORK/CORE/DOMAIN/SRC/ANDROIDMAIN/KOTLIN/EXAMPLE/DOMAIN/PLATFORM.KT\nPACKAGE EXAMPLE.DOMAIN\nACTUAL CLASS PLATFORMCLOCK ACTUAL CONSTRUCTOR() { ACTUAL FUN NOW(): LONG = 0 }\n\n\nFILE /WORK/CORE/DOMAIN/SRC/COMMONMAIN/KOTLIN/EXAMPLE/DOMAIN/MODEL.KT\nPACKAGE EXAMPLE.DOMAIN\nIMPORT KOTLINX.SERIALIZATION.SERIALIZABLE\n@SERIALIZABLE\nDATA CLASS MODEL(VAL ID: STRING)\n\n\nFILE /W ... (TRUNCATED)\nUNKNOWN\n\n[ PROMPT: 45.0 T/S | GENERATION: 8.7 T/S ]\n\n\nEXITING...",
+        "selection_tail": null,
+        "tool_selection": null
+      },
+      {
+        "answer": null,
+        "id": "case_005",
+        "raw_tail": "CE. OUTPUT EXACTLY YES, NO, OR UNKNOWN.\nEVIDENCE:\n\nFILE /WORK/CORE/DOMAIN/SRC/ANDROIDMAIN/KOTLIN/EXAMPLE/DOMAIN/PLATFORM.KT\nPACKAGE EXAMPLE.DOMAIN\nACTUAL CLASS PLATFORMCLOCK ACTUAL CONSTRUCTOR() { ACTUAL FUN NOW(): LONG = 0 }\n\n\nFILE /WORK/CORE/DOMAIN/SRC/COMMONMAIN/KOTLIN/EXAMPLE/DOMAIN/MODEL.KT\nPACKAGE EXAMPLE.DOMAIN\nIMPORT KOTLINX.SERIALIZATION.SERIALIZABLE\n@SERIALIZABLE\nDATA CLASS MODEL(VAL ID: STRING)\n\n\nFILE /W ... (TRUNCATED)\nUNKNOWN\n\n[ PROMPT: 48.5 T/S | GENERATION: 12.2 T/S ]\n\n\nEXITING...",
+        "selection_tail": null,
+        "tool_selection": null
+      },
+      {
+        "answer": true,
+        "id": "case_006",
+        "raw_tail": "VIDENCE. OUTPUT EXACTLY YES, NO, OR UNKNOWN.\nEVIDENCE:\n\nFILE /WORK/CORE/DOMAIN/SRC/ANDROIDMAIN/KOTLIN/EXAMPLE/DOMAIN/PLATFORM.KT\nPACKAGE EXAMPLE.DOMAIN\nACTUAL CLASS PLATFORMCLOCK ACTUAL CONSTRUCTOR() { ACTUAL FUN NOW(): LONG = 0 }\n\n\nFILE /WORK/CORE/DOMAIN/SRC/COMMONMAIN/KOTLIN/EXAMPLE/DOMAIN/MODEL.KT\nPACKAGE EXAMPLE.DOMAIN\nIMPORT KOTLINX.SERIALIZATION.SERIALIZABLE\n@SERIALIZABLE\nDATA CLASS MODEL(VAL ID: STRING)\n\n\nFILE /W ... (TRUNCATED)\nYES\n\n[ PROMPT: 47.8 T/S | GENERATION: 9.3 T/S ]\n\n\nEXITING...",
+        "selection_tail": null,
+        "tool_selection": null
+      }
+    ],
+    "detector": null,
+    "elapsed_ms_including_docker": 72734,
+    "exit_status": 0,
+    "max_rss_kib_reported_by_time": 1962484,
+    "project_tree": "642ff7e5ce795138afebbf24aa5578a2b7809a88",
+    "usage_reported_by_reviewer": null
+  },
+  "heimdall": {
+    "answers": [
+      {
+        "answer": true,
+        "id": "case_001",
+        "raw_tail": "IDENCE. OUTPUT EXACTLY YES, NO, OR UNKNOWN.\nEVIDENCE:\n\nFILE /WORK/CORE/DOMAIN/SRC/ANDROIDMAIN/KOTLIN/EXAMPLE/DOMAIN/PLATFORM.KT\nPACKAGE EXAMPLE.DOMAIN\nACTUAL CLASS PLATFORMCLOCK ACTUAL CONSTRUCTOR() { ACTUAL FUN NOW(): LONG = 0 }\n\n\nFILE /WORK/CORE/DOMAIN/SRC/COMMONMAIN/KOTLIN/EXAMPLE/DOMAIN/MODEL.KT\nPACKAGE EXAMPLE.DOMAIN\nIMPORT KOTLINX.SERIALIZATION.SERIALIZABLE\n@SERIALIZABLE\nDATA CLASS MODEL(VAL ID: STRING)\n\n\nFILE /W ... (TRUNCATED)\nYES\n\n[ PROMPT: 47.4 T/S | GENERATION: 12.1 T/S ]\n\n\nEXITING...",
+        "selection_tail": "HE LAST RESPONSE\n  /CLEAR              CLEAR THE CHAT HISTORY\n  /READ <FILE>        ADD A TEXT FILE\n  /GLOB <PATTERN>     ADD TEXT FILES USING GLOBBING PATTERN\n\n\n\n> YOU ARE A KOTLIN REVIEWER. THE AUDIT TOOL REPORTS POSSIBLE CODE SIMILARITIES AND ARCHITECTURE SIGNALS. BASED ON THIS QUESTION, CHOOSE WHETHER TO CALL IT. OUTPUT ONLY AUDIT OR SKIP.\nQUESTION: ¿HAY DOS COMPONENTES QUE MUESTRAN EL MISMO SALUDO CON EL MISMO PARÁMETRO?\nCHOICE:\nSKIP\n\n[ PROMPT: 46.0 T/S | GENERATION: 12.4 T/S ]\n\n\nEXITING...",
+        "tool_selection": "SKIP"
+      },
+      {
+        "answer": null,
+        "id": "case_002",
+        "raw_tail": "CE. OUTPUT EXACTLY YES, NO, OR UNKNOWN.\nEVIDENCE:\n\nFILE /WORK/CORE/DOMAIN/SRC/ANDROIDMAIN/KOTLIN/EXAMPLE/DOMAIN/PLATFORM.KT\nPACKAGE EXAMPLE.DOMAIN\nACTUAL CLASS PLATFORMCLOCK ACTUAL CONSTRUCTOR() { ACTUAL FUN NOW(): LONG = 0 }\n\n\nFILE /WORK/CORE/DOMAIN/SRC/COMMONMAIN/KOTLIN/EXAMPLE/DOMAIN/MODEL.KT\nPACKAGE EXAMPLE.DOMAIN\nIMPORT KOTLINX.SERIALIZATION.SERIALIZABLE\n@SERIALIZABLE\nDATA CLASS MODEL(VAL ID: STRING)\n\n\nFILE /W ... (TRUNCATED)\nUNKNOWN\n\n[ PROMPT: 46.6 T/S | GENERATION: 10.5 T/S ]\n\n\nEXITING...",
+        "selection_tail": "RESPONSE\n  /CLEAR              CLEAR THE CHAT HISTORY\n  /READ <FILE>        ADD A TEXT FILE\n  /GLOB <PATTERN>     ADD TEXT FILES USING GLOBBING PATTERN\n\n\n\n> YOU ARE A KOTLIN REVIEWER. THE AUDIT TOOL REPORTS POSSIBLE CODE SIMILARITIES AND ARCHITECTURE SIGNALS. BASED ON THIS QUESTION, CHOOSE WHETHER TO CALL IT. OUTPUT ONLY AUDIT OR SKIP.\nQUESTION: ¿LAS DOS FUNCIONES LLAMADAS LABEL REPRESENTAN LA MISMA RESPONSABILIDAD FUNCIONAL?\nCHOICE:\nSKIP\n\n[ PROMPT: 46.1 T/S | GENERATION: 12.9 T/S ]\n\n\nEXITING...",
+        "tool_selection": "SKIP"
+      },
+      {
+        "answer": true,
+        "id": "case_003",
+        "raw_tail": "IDENCE. OUTPUT EXACTLY YES, NO, OR UNKNOWN.\nEVIDENCE:\n\nFILE /WORK/CORE/DOMAIN/SRC/ANDROIDMAIN/KOTLIN/EXAMPLE/DOMAIN/PLATFORM.KT\nPACKAGE EXAMPLE.DOMAIN\nACTUAL CLASS PLATFORMCLOCK ACTUAL CONSTRUCTOR() { ACTUAL FUN NOW(): LONG = 0 }\n\n\nFILE /WORK/CORE/DOMAIN/SRC/COMMONMAIN/KOTLIN/EXAMPLE/DOMAIN/MODEL.KT\nPACKAGE EXAMPLE.DOMAIN\nIMPORT KOTLINX.SERIALIZATION.SERIALIZABLE\n@SERIALIZABLE\nDATA CLASS MODEL(VAL ID: STRING)\n\n\nFILE /W ... (TRUNCATED)\nYES\n\n[ PROMPT: 47.9 T/S | GENERATION: 12.1 T/S ]\n\n\nEXITING...",
+        "selection_tail": "              REGENERATE THE LAST RESPONSE\n  /CLEAR              CLEAR THE CHAT HISTORY\n  /READ <FILE>        ADD A TEXT FILE\n  /GLOB <PATTERN>     ADD TEXT FILES USING GLOBBING PATTERN\n\n\n\n> YOU ARE A KOTLIN REVIEWER. THE AUDIT TOOL REPORTS POSSIBLE CODE SIMILARITIES AND ARCHITECTURE SIGNALS. BASED ON THIS QUESTION, CHOOSE WHETHER TO CALL IT. OUTPUT ONLY AUDIT OR SKIP.\nQUESTION: ¿SE IMPORTA SERIALIZACIÓN EN UN PAQUETE DOMAIN?\nCHOICE:\nSKIP\n\n[ PROMPT: 41.4 T/S | GENERATION: 12.3 T/S ]\n\n\nEXITING...",
+        "tool_selection": "SKIP"
+      },
+      {
+        "answer": null,
+        "id": "case_004",
+        "raw_tail": "CE. OUTPUT EXACTLY YES, NO, OR UNKNOWN.\nEVIDENCE:\n\nFILE /WORK/CORE/DOMAIN/SRC/ANDROIDMAIN/KOTLIN/EXAMPLE/DOMAIN/PLATFORM.KT\nPACKAGE EXAMPLE.DOMAIN\nACTUAL CLASS PLATFORMCLOCK ACTUAL CONSTRUCTOR() { ACTUAL FUN NOW(): LONG = 0 }\n\n\nFILE /WORK/CORE/DOMAIN/SRC/COMMONMAIN/KOTLIN/EXAMPLE/DOMAIN/MODEL.KT\nPACKAGE EXAMPLE.DOMAIN\nIMPORT KOTLINX.SERIALIZATION.SERIALIZABLE\n@SERIALIZABLE\nDATA CLASS MODEL(VAL ID: STRING)\n\n\nFILE /W ... (TRUNCATED)\nUNKNOWN\n\n[ PROMPT: 44.7 T/S | GENERATION: 11.5 T/S ]\n\n\nEXITING...",
+        "selection_tail": "          CLEAR THE CHAT HISTORY\n  /READ <FILE>        ADD A TEXT FILE\n  /GLOB <PATTERN>     ADD TEXT FILES USING GLOBBING PATTERN\n\n\n\n> YOU ARE A KOTLIN REVIEWER. THE AUDIT TOOL REPORTS POSSIBLE CODE SIMILARITIES AND ARCHITECTURE SIGNALS. BASED ON THIS QUESTION, CHOOSE WHETHER TO CALL IT. OUTPUT ONLY AUDIT OR SKIP.\nQUESTION: ¿DEBE TRATARSE LA PAREJA PLATFORMCLOCK EXPECT/ACTUAL COMO DUPLICACIÓN ACCIDENTAL POR COMPARTIR NOMBRE?\nCHOICE:\nSKIP\n\n[ PROMPT: 46.6 T/S | GENERATION: 13.0 T/S ]\n\n\nEXITING...",
+        "tool_selection": "SKIP"
+      },
+      {
+        "answer": null,
+        "id": "case_005",
+        "raw_tail": "CE. OUTPUT EXACTLY YES, NO, OR UNKNOWN.\nEVIDENCE:\n\nFILE /WORK/CORE/DOMAIN/SRC/ANDROIDMAIN/KOTLIN/EXAMPLE/DOMAIN/PLATFORM.KT\nPACKAGE EXAMPLE.DOMAIN\nACTUAL CLASS PLATFORMCLOCK ACTUAL CONSTRUCTOR() { ACTUAL FUN NOW(): LONG = 0 }\n\n\nFILE /WORK/CORE/DOMAIN/SRC/COMMONMAIN/KOTLIN/EXAMPLE/DOMAIN/MODEL.KT\nPACKAGE EXAMPLE.DOMAIN\nIMPORT KOTLINX.SERIALIZATION.SERIALIZABLE\n@SERIALIZABLE\nDATA CLASS MODEL(VAL ID: STRING)\n\n\nFILE /W ... (TRUNCATED)\nUNKNOWN\n\n[ PROMPT: 48.5 T/S | GENERATION: 11.0 T/S ]\n\n\nEXITING...",
+        "selection_tail": "ERATE THE LAST RESPONSE\n  /CLEAR              CLEAR THE CHAT HISTORY\n  /READ <FILE>        ADD A TEXT FILE\n  /GLOB <PATTERN>     ADD TEXT FILES USING GLOBBING PATTERN\n\n\n\n> YOU ARE A KOTLIN REVIEWER. THE AUDIT TOOL REPORTS POSSIBLE CODE SIMILARITIES AND ARCHITECTURE SIGNALS. BASED ON THIS QUESTION, CHOOSE WHETHER TO CALL IT. OUTPUT ONLY AUDIT OR SKIP.\nQUESTION: ¿ALPHA Y EPSILON MUESTRAN EXACTAMENTE EL MISMO MENSAJE AL USUARIO?\nCHOICE:\nSKIP\n\n[ PROMPT: 45.1 T/S | GENERATION: 10.9 T/S ]\n\n\nEXITING...",
+        "tool_selection": "SKIP"
+      },
+      {
+        "answer": true,
+        "id": "case_006",
+        "raw_tail": "IDENCE. OUTPUT EXACTLY YES, NO, OR UNKNOWN.\nEVIDENCE:\n\nFILE /WORK/CORE/DOMAIN/SRC/ANDROIDMAIN/KOTLIN/EXAMPLE/DOMAIN/PLATFORM.KT\nPACKAGE EXAMPLE.DOMAIN\nACTUAL CLASS PLATFORMCLOCK ACTUAL CONSTRUCTOR() { ACTUAL FUN NOW(): LONG = 0 }\n\n\nFILE /WORK/CORE/DOMAIN/SRC/COMMONMAIN/KOTLIN/EXAMPLE/DOMAIN/MODEL.KT\nPACKAGE EXAMPLE.DOMAIN\nIMPORT KOTLINX.SERIALIZATION.SERIALIZABLE\n@SERIALIZABLE\nDATA CLASS MODEL(VAL ID: STRING)\n\n\nFILE /W ... (TRUNCATED)\nYES\n\n[ PROMPT: 48.6 T/S | GENERATION: 12.0 T/S ]\n\n\nEXITING...",
+        "selection_tail": "       REGENERATE THE LAST RESPONSE\n  /CLEAR              CLEAR THE CHAT HISTORY\n  /READ <FILE>        ADD A TEXT FILE\n  /GLOB <PATTERN>     ADD TEXT FILES USING GLOBBING PATTERN\n\n\n\n> YOU ARE A KOTLIN REVIEWER. THE AUDIT TOOL REPORTS POSSIBLE CODE SIMILARITIES AND ARCHITECTURE SIGNALS. BASED ON THIS QUESTION, CHOOSE WHETHER TO CALL IT. OUTPUT ONLY AUDIT OR SKIP.\nQUESTION: ¿ESTÁ ALPHA.KT INCLUIDO EN LOS ARCHIVOS STAGED DE GIT?\nCHOICE:\nSKIP\n\n[ PROMPT: 45.9 T/S | GENERATION: 10.8 T/S ]\n\n\nEXITING...",
+        "tool_selection": "SKIP"
+      }
+    ],
+    "detector": {
+      "coverage": {
+        "changed_during_scan": [],
+        "failed_files": [],
+        "indexed_files": 10,
+        "inventory_changed": false,
+        "semantic_reviewed_files_declared": 0,
+        "units_returned": 2,
+        "units_total": 2,
+        "units_with_attestation": 0
+      },
+      "notice": "Candidatos y señales por módulo, hasta 100 por lista; requieren comparación independiente con las referencias.",
+      "snapshot": "2a3bac67f9bab35c79c22efba1da31c112e18ae26a4a7ee92573ee1778b5fd09",
+      "units": [
+        {
+          "candidates_next_offset": null,
+          "declared_project_dependencies": [],
+          "dependency_graph_status": "parcial_no_resuelve_plugins_ni_transitivas",
+          "expect_actual": [
+            {
+              "classification": "inferencia_sintactica",
+              "kind": "class",
+              "limitation": "Mismo nombre y paquete; no se resuelve el símbolo ni la configuración KMP.",
+              "line": 2,
+              "name": "PlatformClock",
+              "other_line": 2,
+              "other_path": "core/domain/src/commonMain/kotlin/example/domain/Platform.kt",
+              "other_role": "expect",
+              "other_source_set": "commonMain",
+              "package": "example.domain",
+              "path": "core/domain/src/androidMain/kotlin/example/domain/Platform.kt",
+              "role": "actual",
+              "source_set": "androidMain"
+            }
+          ],
+          "expect_actual_next_offset": null,
+          "expect_actual_total": 1,
+          "file_count": 4,
+          "files": [
+            "core/domain/build.gradle.kts",
+            "core/domain/src/androidMain/kotlin/example/domain/Platform.kt",
+            "core/domain/src/commonMain/kotlin/example/domain/Model.kt",
+            "core/domain/src/commonMain/kotlin/example/domain/Platform.kt"
+          ],
+          "gradle_evaluated_dependencies": null,
+          "module": "core/domain",
+          "pagination": {
+            "limit": 100,
+            "offset": 0
+          },
+          "review_status": "pendiente",
+          "reviewed_files_declared": 0,
+          "reviewer": null,
+          "rules": [],
+          "same_name_candidates": [],
+          "same_name_candidates_total": 0,
+          "signals": [
+            {
+              "evidence": "import kotlinx.serialization.Serializable",
+              "kind": "serializacion_en_domain_observada",
+              "line": 2,
+              "path": "core/domain/src/commonMain/kotlin/example/domain/Model.kt"
+            }
+          ],
+          "signals_next_offset": null,
+          "signals_total": 1,
+          "similar_candidates": [],
+          "similar_candidates_total": 0,
+          "similar_next_offset": null,
+          "source_sets": [
+            "androidMain",
+            "commonMain"
+          ]
+        },
+        {
+          "candidates_next_offset": null,
+          "declared_project_dependencies": [],
+          "dependency_graph_status": "parcial_no_resuelve_plugins_ni_transitivas",
+          "expect_actual": [],
+          "expect_actual_next_offset": null,
+          "expect_actual_total": 0,
+          "file_count": 6,
+          "files": [
+            "ui/build.gradle.kts",
+            "ui/src/commonMain/kotlin/example/ui/Alpha.kt",
+            "ui/src/commonMain/kotlin/example/ui/Beta.kt",
+            "ui/src/commonMain/kotlin/example/ui/Delta.kt",
+            "ui/src/commonMain/kotlin/example/ui/Epsilon.kt",
+            "ui/src/commonMain/kotlin/example/ui/Gamma.kt"
+          ],
+          "gradle_evaluated_dependencies": null,
+          "module": "ui",
+          "pagination": {
+            "limit": 100,
+            "offset": 0
+          },
+          "review_status": "pendiente",
+          "reviewed_files_declared": 0,
+          "reviewer": null,
+          "rules": [],
+          "same_name_candidates": [
+            {
+              "limitation": "La coincidencia de nombre no demuestra responsabilidad compartida.",
+              "line": 2,
+              "match_reason": "same_name_and_declaration_kind",
+              "name": "label",
+              "other_line": 2,
+              "other_path": "ui/src/commonMain/kotlin/example/ui/Gamma.kt",
+              "path": "ui/src/commonMain/kotlin/example/ui/Delta.kt"
+            }
+          ],
+          "same_name_candidates_total": 1,
+          "signals": [],
+          "signals_next_offset": null,
+          "signals_total": 0,
+          "similar_candidates": [
+            {
+              "different_fingerprint_lines": 0,
+              "limitation": "Similitud sintáctica y léxica; no determina responsabilidad ni equivalencia funcional.",
+              "line": 2,
+              "match_reason": "equal_small_composable_fingerprint",
+              "name": "Alpha",
+              "other_line": 2,
+              "other_name": "Beta",
+              "other_path": "ui/src/commonMain/kotlin/example/ui/Beta.kt",
+              "path": "ui/src/commonMain/kotlin/example/ui/Alpha.kt",
+              "same_body_structure": true,
+              "shared_lines": 2,
+              "smaller_fingerprint_lines": 2
+            }
+          ],
+          "similar_candidates_total": 1,
+          "similar_next_offset": null,
+          "source_sets": [
+            "commonMain"
+          ]
+        }
+      ]
+    },
+    "elapsed_ms_including_docker": 95675,
+    "exit_status": 0,
+    "max_rss_kib_reported_by_time": 1962196,
+    "project_tree": "642ff7e5ce795138afebbf24aa5578a2b7809a88",
+    "usage_reported_by_reviewer": null
+  },
+  "heimdall_sha256": "17e4331b547939b90fca83029dfc12cc0a246139621b2b9fc51453eaa11189ff",
+  "image": "heimdall-eval-ubuntu:local",
+  "image_id": "sha256:6cd2a858ff37b31395f6d480c4d1b88fd0179e8bb2236b3ddbcd6956c66a7971",
+  "limitations": [
+    "Red desactivada; el revisor debe incluir un modelo local o ser autónomo.",
+    "Solo se identifica el ejecutable del revisor; otros archivos de su paquete no están incluidos en esa huella.",
+    "La memoria máxima es informada por time para el proceso y puede no incluir todos los procesos descendientes.",
+    "Los resultados, tokens y costes comunicados por el revisor son declarados.",
+    "Las referencias no se montaron; este comando no calcula precisión."
+  ],
+  "memory_limit_mib": 3072,
+  "reviewer_sha256": "a8653d135568015844ddc2312c1b3c127c6255d3f15faeeba996a87874893016",
+  "tasks_sha256": "d3c0da1409802758be0a5573c7bc76f50a499833fa71253baba844ea0bed6075",
+  "version": 1
+}

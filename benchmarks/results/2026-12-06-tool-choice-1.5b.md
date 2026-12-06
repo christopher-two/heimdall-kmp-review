@@ -1,0 +1,9 @@
+# Selección de herramienta con modelo local 1,5B — 6 de diciembre de 2026
+
+Se repitió el experimento de selección `AUDIT`/`SKIP` con Qwen2.5-Coder-1.5B-Instruct Q4_K_M, llama.cpp commit `2ed8d0971bdc7b488dd58d21fd6ce1a0dc2b5737`, contexto de 4096 tokens, temperatura 0, una CPU y memoria máxima de contenedor de 3072 MiB. Los pesos `qwen2.5-coder-1.5b-instruct-q4_k_m.gguf` tienen SHA-256 `cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046`. Se usó el mismo adaptador y corpus que el ensayo de selección anterior, con la CLI Heimdall disponible en ese momento; las huellas e identidad de imagen están en el [JSON](2026-12-06-tool-choice-1.5b.json).
+
+El modelo eligió `SKIP` en los seis casos, por lo que el adaptador no le suministró resultados de Heimdall. En ambas condiciones respondió sí a tres casos y desconocido a los otros tres. Según las etiquetas preliminares, los tres respondidos coinciden, pero la cobertura es solo 3/6. `recall_reviewed` se calcula únicamente sobre casos respondidos y no debe interpretarse como recall del corpus completo. El [archivo de evaluación](2026-12-06-tool-choice-1.5b-evaluation.json) conserva explícitamente los casos pendientes.
+
+La condición sin herramienta tardó 72,734 s y la condición con elección disponible 95,675 s, incluidos arranque de Docker y seis cargas de modelo más las inferencias para elegir; RSS máximos de `time`: 1 962 484 y 1 962 196 KiB. No se midieron tokens ni costes. El orden fue fijo y hubo una sola repetición.
+
+La prueba muestra que este revisor no utilizó la herramienta, no que Heimdall mejore o empeore la calidad. El adaptador solo ofrece dos acciones y no decide argumentos, las etiquetas no están validadas independientemente y el corpus es pequeño. El detector ejecutado separadamente por el harness no se entregó al modelo tras elegir SKIP. Se necesita una evaluación independiente y un revisor capaz de seleccionar contexto de forma más granular.

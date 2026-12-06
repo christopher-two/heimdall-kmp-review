@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Registrado un ensayo local de selección de herramienta con modelo 1,5B y casos pendientes explícitos.
+
 - La evaluación aislada admite un límite de memoria configurable y lo registra en sus resultados.
 
 - La revisión staged calcula candidatos una vez por módulo antes de filtrar y priorizar, sin reconstruirlos por página.
