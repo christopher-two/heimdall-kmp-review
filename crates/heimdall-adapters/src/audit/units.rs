@@ -107,9 +107,9 @@ fn same_name_candidates(
                             || d.signature.contains("actual ")
                             || od.signature.contains("expect ")
                             || od.signature.contains("actual "))
-                        && seen.insert((f.path.clone(), d.line, other.path.clone(), od.line))
+                        && seen.insert(pair_key(&f.path, d.line, &other.path, od.line))
                     {
-                        candidates.push(serde_json::json!({"name":d.name,"path":f.path,"line":d.line,"other_path":other.path,"other_line":od.line}));
+                        candidates.push(serde_json::json!({"name":d.name,"path":f.path,"line":d.line,"other_path":other.path,"other_line":od.line,"match_reason":"same_name_and_declaration_kind","limitation":"La coincidencia de nombre no demuestra responsabilidad compartida."}));
                     }
                 }
             }
@@ -122,9 +122,10 @@ fn similar_candidates(
     inverted: &HashMap<&str, Vec<(&Record, &Declaration)>>,
 ) -> Vec<serde_json::Value> {
     let mut similar = Vec::new();
+    let mut seen = BTreeSet::new();
     for f in files {
         for d in &f.declarations {
-            if d.fingerprint.len() < 5 {
+            if d.fingerprint.len() < if d.composable { 2 } else { 5 } {
                 continue;
             }
             let mut hits: HashMap<(&str, usize), (&Record, &Declaration, usize)> = HashMap::new();
@@ -144,8 +145,14 @@ fn similar_candidates(
             }
             for (_, (other, od, count)) in hits {
                 let min = d.fingerprint.len().min(od.fingerprint.len());
-                if count >= 5 && count * 100 >= min * 55 {
-                    similar.push(serde_json::json!({"path":f.path,"line":d.line,"name":d.name,"other_path":other.path,"other_line":od.line,"other_name":od.name,"shared_lines":count,"smaller_fingerprint_lines":min}));
+                let small_composable = d.composable && od.composable && min < 5;
+                let matches = if small_composable {
+                    count >= 2 && count == min && d.fingerprint.len() == od.fingerprint.len()
+                } else {
+                    count >= 5 && count * 100 >= min * 55
+                };
+                if matches && seen.insert(pair_key(&f.path, d.line, &other.path, od.line)) {
+                    similar.push(serde_json::json!({"path":f.path,"line":d.line,"name":d.name,"other_path":other.path,"other_line":od.line,"other_name":od.name,"shared_lines":count,"smaller_fingerprint_lines":min,"match_reason":if small_composable {"equal_small_composable_fingerprint"} else {"shared_lexical_lines"},"different_fingerprint_lines":d.fingerprint.len()+od.fingerprint.len()-2*count,"limitation":"Similitud léxica; no determina responsabilidad ni equivalencia funcional."}));
                 }
             }
         }
@@ -160,4 +167,14 @@ fn similar_candidates(
             .then_with(|| a["other_line"].as_u64().cmp(&b["other_line"].as_u64()))
     });
     similar
+}
+
+fn pair_key(a: &str, al: usize, b: &str, bl: usize) -> ((String, usize), (String, usize)) {
+    let a = (a.to_owned(), al);
+    let b = (b.to_owned(), bl);
+    if a <= b {
+        (a, b)
+    } else {
+        (b, a)
+    }
 }

@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Deduplicados pares inversos y añadida detección léxica de composables pequeños con motivo de coincidencia; la versión de captura cambia a 12.
+
 - Documentada una comparación exploratoria de dos revisores y las limitaciones observadas en las señales automáticas.
 
 - Añadido corpus sintético inicial de cuatro casos y plantilla de evaluación sin predicciones; aún no constituye una medición comparativa.

@@ -30,6 +30,8 @@ El primer comando produce un resumen por módulo; el segundo devuelve archivos, 
 
 Las señales se limitan a imports sospechosos y serialización en `domain`, y varios casos de uso por archivo. Los candidatos de reutilización comparan nombres y similitud léxica. Los límites de salida se configuran con `--limit` (máximo 100); los totales indican si se truncó la lista. Las señales son heurísticas, no hallazgos. Las dependencias literales y accesores se agrupan por módulo; no se resuelven convenciones Gradle, aliases ni dependencias transitivas.
 
+Los pares inversos se deduplican por ubicación dentro de cada módulo. En composables pequeños se comparan líneas normalizadas del cuerpo cuando coinciden al menos dos; `match_reason` y `different_fingerprint_lines` describen la señal léxica, no equivalencia funcional. No se comparan semánticamente las llamadas ni se normalizan todas las variantes sintácticas. La versión 12 invalida cachés y capturas anteriores: vuelve a auditar antes de generar contexto o paquetes.
+
 La cobertura informa archivos indexados, errores, archivos cambiados durante la lectura y unidades pendientes. Permite registrar avance declarado, pero no coordina agentes ni analiza semánticamente todos los archivos. La captura no es atómica y puede omitir archivos agregados durante el escaneo. El modo `audit` no ejecuta checks de Jukskani: el revisor debe seguir las instrucciones del repositorio. No usa el índice staged ni acepta rangos de commits.
 
 ### Paginación, similitud y avance

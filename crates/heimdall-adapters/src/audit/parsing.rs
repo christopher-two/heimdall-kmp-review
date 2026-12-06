@@ -203,8 +203,11 @@ pub(super) fn parse(
         let mut features = BTreeSet::new();
         for line in &lines[start.saturating_add(1).min(end)..end] {
             let normalized = line.trim();
-            if normalized.len() >= 18
-                && !normalized.starts_with("//")
+            if (if declarations[i].composable {
+                normalized.len() >= 5 && !normalized.contains("fun ")
+            } else {
+                normalized.len() >= 18
+            }) && !normalized.starts_with("//")
                 && !normalized.starts_with('*')
             {
                 features.insert(hash(normalized.as_bytes()));
