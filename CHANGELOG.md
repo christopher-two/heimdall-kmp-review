@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Verificada la recuperación de candidatos staged situados después de los primeros cien resultados.
+
 - La revisión staged filtra todas las páginas antes de limitar resultados y comunica cuántos candidatos cambiados existen.
 
 - Los candidatos Compose pequeños combinan estructura sintáctica y líneas del cuerpo; la versión de captura pasa a 14.

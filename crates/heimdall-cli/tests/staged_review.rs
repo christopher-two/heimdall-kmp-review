@@ -136,3 +136,69 @@ fn staged_review_rejects_unresolved_index_conflicts() {
     assert!(!result.status.success());
     assert!(String::from_utf8_lossy(&result.stderr).contains("conflictos"));
 }
+
+#[test]
+fn changed_candidate_after_first_hundred_is_available_with_original_index() {
+    let repo = tempfile::tempdir().unwrap();
+    git(repo.path(), &["init", "-q"]);
+    git(repo.path(), &["config", "user.name", "Fixture"]);
+    git(
+        repo.path(),
+        &["config", "user.email", "fixture@example.invalid"],
+    );
+    let module = repo.path().join("feature");
+    fs::create_dir(&module).unwrap();
+    fs::write(module.join("build.gradle.kts"), "plugins {}\n").unwrap();
+    for i in 0..105 {
+        for suffix in ["a", "b"] {
+            fs::write(
+                module.join(format!("{i:03}{suffix}.kt")),
+                format!("fun item{i:03}() = 1\n"),
+            )
+            .unwrap();
+        }
+    }
+    fs::write(module.join("zzz_original.kt"), "fun lastItem() = 1\n").unwrap();
+    git(repo.path(), &["add", "."]);
+    git(repo.path(), &["commit", "-qm", "base"]);
+    fs::write(module.join("zzz_new.kt"), "fun lastItem() = 2\n").unwrap();
+    git(repo.path(), &["add", "feature/zzz_new.kt"]);
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_kmp-review"))
+            .arg("--repo")
+            .arg(repo.path())
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let output = run(&["prepare", "--staged-snapshot"]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let unit = &report["units"][0];
+    assert_eq!(unit["same_name_candidates_changed_total"], 1);
+    let candidate = &unit["same_name_candidates"][0];
+    let position = candidate["candidate_index"].as_u64().unwrap();
+    assert!(position >= 100);
+    let context = run(&[
+        "candidate-context",
+        "--staged",
+        "--module",
+        "feature",
+        "--kind",
+        "same-name",
+        "--index",
+        &position.to_string(),
+        "--snapshot",
+        report["snapshot"].as_str().unwrap(),
+    ]);
+    assert!(
+        context.status.success(),
+        "{}",
+        String::from_utf8_lossy(&context.stderr)
+    );
+    assert!(String::from_utf8_lossy(&context.stdout).contains("lastItem"));
+}
