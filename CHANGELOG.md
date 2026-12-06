@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Añadido `candidate-context` para obtener fragmentos locales acotados de señales y candidatos por módulo y captura, con verificación de cambios antes y después.
+
 - Los paquetes indican origen y páginas ausentes de señales y candidatos; el orden de similitudes desempata por ubicación y la versión de captura pasa a 11, por lo que hay que regenerar cachés y paquetes anteriores.
 
 - La consolidación de revisiones puede contrastar paquetes por módulo, rechazar rutas ajenas y calcular cobertura declarada y archivos pendientes.

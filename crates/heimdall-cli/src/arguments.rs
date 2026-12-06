@@ -9,6 +9,16 @@ pub(crate) struct Cli {
 }
 #[derive(Subcommand)]
 pub(crate) enum Action {
+    CandidateContext {
+        #[arg(long)]
+        module: String,
+        #[arg(long, value_parser = ["signal", "similar", "same-name"])]
+        kind: String,
+        #[arg(long)]
+        index: usize,
+        #[arg(long)]
+        snapshot: String,
+    },
     Evaluate {
         #[arg(long)]
         input: PathBuf,

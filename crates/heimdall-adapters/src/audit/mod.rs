@@ -1,8 +1,10 @@
 use anyhow::{bail, Context, Result};
 use heimdall_core::content_hash;
 mod cache;
+mod candidate_context;
 mod decision_input;
 mod decision_policy;
+pub use candidate_context::candidate_context;
 pub use decision_input::{prepare_candidates, validate_index_snapshot};
 pub use decision_policy::validate_candidate_policy;
 mod gradle;

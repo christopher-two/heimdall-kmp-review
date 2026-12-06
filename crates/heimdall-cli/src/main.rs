@@ -14,6 +14,15 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
     let repo = fs::canonicalize(&cli.repo)?;
     match cli.command {
+        Action::CandidateContext {
+            module,
+            kind,
+            index,
+            snapshot,
+        } => {
+            let context = audit::candidate_context(&repo, &module, &kind, index, &snapshot)?;
+            println!("{}", serde_json::to_string_pretty(&context)?);
+        }
         Action::Evaluate { input } => evaluation::run(&input)?,
         Action::DecisionsCandidates { module, limit } => {
             let input = audit::prepare_candidates(&repo, &module, limit)?;

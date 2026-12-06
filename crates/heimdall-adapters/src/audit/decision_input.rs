@@ -1,7 +1,7 @@
 use super::*;
 use heimdall_core::decisions::{Candidate, Category, DecisionInput};
 
-fn current_cache(repo: &Path) -> Result<Cache> {
+pub(super) fn current_cache(repo: &Path) -> Result<Cache> {
     let path = std::env::temp_dir().join("kmp-review-cache").join(format!(
         "{}.sqlite",
         hash(repo.to_string_lossy().as_bytes())
