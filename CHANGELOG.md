@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- La revisión staged prioriza candidatos relacionados con declaraciones modificadas y señala incertidumbre ante borrados o análisis incompleto.
+
 - La revisión staged identifica declaraciones que intersecan líneas añadidas o modificadas; la versión de captura pasa a 15.
 
 - Añadida exportación sin etiquetas y comparación de revisión independiente para el corpus de evaluación.

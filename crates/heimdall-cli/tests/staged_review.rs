@@ -249,3 +249,50 @@ fn detects_only_declarations_intersecting_added_lines() {
     assert_eq!(items[0]["name"], "second");
     assert_eq!(items[0]["changed_ranges"][0]["start"], 3);
 }
+
+#[test]
+fn prioritizes_candidates_whose_declarations_intersect_changed_lines() {
+    let repo = tempfile::tempdir().unwrap();
+    git(repo.path(), &["init", "-q"]);
+    git(repo.path(), &["config", "user.name", "Fixture"]);
+    git(
+        repo.path(),
+        &["config", "user.email", "fixture@example.invalid"],
+    );
+    fs::write(repo.path().join("build.gradle.kts"), "plugins {}\n").unwrap();
+    let a = repo.path().join("A.kt");
+    fs::write(&a, "fun alpha() = 1\nfun beta() = 2\n").unwrap();
+    fs::write(
+        repo.path().join("B.kt"),
+        "fun alpha() = 3\nfun beta() = 4\n",
+    )
+    .unwrap();
+    git(repo.path(), &["add", "."]);
+    git(repo.path(), &["commit", "-qm", "base"]);
+    fs::write(&a, "fun alpha() = 1\nfun beta() = 5\n").unwrap();
+    git(repo.path(), &["add", "A.kt"]);
+    let output = Command::new(env!("CARGO_BIN_EXE_kmp-review"))
+        .arg("--repo")
+        .arg(repo.path())
+        .args(["prepare", "--staged-snapshot", "--limit", "2"])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let candidates = report["units"][0]["same_name_candidates"]
+        .as_array()
+        .unwrap();
+    assert_eq!(candidates.len(), 2);
+    assert_eq!(candidates[0]["name"], "beta");
+    assert_eq!(
+        candidates[0]["change_relation"],
+        "declaracion_o_linea_modificada"
+    );
+    assert_eq!(candidates[1]["name"], "alpha");
+    assert_eq!(candidates[1]["change_relation"], "mismo_archivo");
+    assert_eq!(candidates[0]["candidate_index"], 1);
+}

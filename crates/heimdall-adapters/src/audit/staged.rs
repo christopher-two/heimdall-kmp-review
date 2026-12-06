@@ -170,6 +170,18 @@ pub fn prepare_staged(repo: &Path, profile: Option<&str>, limit: usize) -> Resul
                             .as_str()
                             .is_some_and(|p| changed.contains(p))
                 });
+                for item in items.iter_mut() {
+                    item["change_relation"] = json!(super::staged_changes::candidate_relation(
+                        item,
+                        &index.records,
+                        &changed_declarations
+                    ));
+                }
+                items.sort_by_key(|item| match item["change_relation"].as_str() {
+                    Some("declaracion_o_linea_modificada") => 0,
+                    Some("desconocido") => 1,
+                    _ => 2,
+                });
                 filtered_total = items.len();
                 items.truncate(limit.min(100));
             }
