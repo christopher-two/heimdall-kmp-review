@@ -1,0 +1,6 @@
+[
+  {"id":"duplicate_card","expected":true,"baseline":null,"heimdall":null},
+  {"id":"distinct_responsibilities","expected":false,"baseline":null,"heimdall":null},
+  {"id":"domain_wire_dto","expected":true,"baseline":null,"heimdall":null},
+  {"id":"expect_actual","expected":false,"baseline":null,"heimdall":null}
+]

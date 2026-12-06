@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Añadido corpus sintético inicial de cuatro casos y plantilla de evaluación sin predicciones; aún no constituye una medición comparativa.
+
 - Añadido `candidate-context` para obtener fragmentos locales acotados de señales y candidatos por módulo y captura, con verificación de cambios antes y después.
 
 - Los paquetes indican origen y páginas ausentes de señales y candidatos; el orden de similitudes desempata por ubicación y la versión de captura pasa a 11, por lo que hay que regenerar cachés y paquetes anteriores.

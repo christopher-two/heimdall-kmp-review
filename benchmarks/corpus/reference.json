@@ -1,0 +1,30 @@
+[
+  {
+    "id": "duplicate_card",
+    "question": "¿Existe una oportunidad evidente de reutilización de la misma responsabilidad?",
+    "expected": true,
+    "paths": ["cases/duplicate_card/GreetingCard.kt", "cases/duplicate_card/WelcomeCard.kt"],
+    "rationale": "Ambas funciones reciben el mismo dato y construyen el mismo saludo visual."
+  },
+  {
+    "id": "distinct_responsibilities",
+    "question": "¿Existe una oportunidad evidente de reutilización de la misma responsabilidad?",
+    "expected": false,
+    "paths": ["cases/distinct_responsibilities/AccountStatus.kt", "cases/distinct_responsibilities/NetworkStatus.kt"],
+    "rationale": "Los nombres coinciden, pero una función describe cuentas y la otra conectividad."
+  },
+  {
+    "id": "domain_wire_dto",
+    "question": "¿Hay una dependencia explícita de serialización en un modelo situado en domain?",
+    "expected": true,
+    "paths": ["cases/domain_wire_dto/UserDto.kt"],
+    "rationale": "El archivo en domain importa y usa anotaciones de kotlinx.serialization. Es un hecho, no una infracción sin una regla de proyecto que la prohíba."
+  },
+  {
+    "id": "expect_actual",
+    "question": "¿Debe tratarse este par como duplicación accidental por compartir nombre?",
+    "expected": false,
+    "paths": ["cases/expect_actual/ClockCommon.kt", "cases/expect_actual/ClockAndroid.kt"],
+    "rationale": "El contrato expect y su implementación actual son partes complementarias de KMP."
+  }
+]
