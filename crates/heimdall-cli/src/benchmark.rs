@@ -44,6 +44,19 @@ fn command_ok(program: &str, args: &[&str]) -> Result<()> {
     }
     Ok(())
 }
+fn prepare_project(source: &Path, destination: &Path) -> Result<String> {
+    copy_dir(source, destination)?;
+    let project_str = destination.to_str().context("Ruta no UTF-8")?;
+    command_ok("git", &["-C", project_str, "init", "-q"])?;
+    command_ok("git", &["-C", project_str, "add", "-f", "--all"])?;
+    let tree = Command::new("git")
+        .args(["-C", project_str, "write-tree"])
+        .output()?;
+    if !tree.status.success() {
+        bail!("No se pudo identificar el corpus");
+    }
+    Ok(String::from_utf8(tree.stdout)?.trim().to_owned())
+}
 fn detector_audit(
     project: &Path,
     heimdall: &Path,
@@ -133,17 +146,7 @@ fn exercise(
 ) -> Result<Value> {
     let temp = tempfile::tempdir()?;
     let project = temp.path().join("project");
-    copy_dir(&dataset.join("project"), &project)?;
-    let project_str = project.to_str().context("Ruta no UTF-8")?;
-    command_ok("git", &["-C", project_str, "init", "-q"])?;
-    command_ok("git", &["-C", project_str, "add", "-f", "--all"])?;
-    let tree = Command::new("git")
-        .args(["-C", project_str, "write-tree"])
-        .output()?;
-    if !tree.status.success() {
-        bail!("No se pudo identificar el corpus");
-    }
-    let tree = String::from_utf8(tree.stdout)?.trim().to_owned();
+    let tree = prepare_project(&dataset.join("project"), &project)?;
     let tasks = temp.path().join("tasks.json");
     fs::copy(dataset.join("tasks.json"), &tasks)?;
     let mut cmd = Command::new("docker");
@@ -291,8 +294,27 @@ pub(crate) fn run(
     Ok(())
 }
 
-pub(crate) fn prepare_evaluation(run: &Path, reference: &Path) -> Result<()> {
+pub(crate) fn prepare_evaluation(
+    run: &Path,
+    reference: &Path,
+    dataset: Option<&Path>,
+) -> Result<()> {
     let run: Value = serde_json::from_slice(&fs::read(run)?)?;
+    if let Some(dataset) = dataset {
+        let tasks = fs::read(dataset.join("tasks.json"))?;
+        if run["tasks_sha256"].as_str() != Some(&heimdall_core::content_hash(&tasks)) {
+            bail!("Las preguntas no coinciden con la ejecución");
+        }
+        let temp = tempfile::tempdir()?;
+        let tree = prepare_project(&dataset.join("project"), &temp.path().join("project"))?;
+        if run["baseline"]["project_tree"].as_str() != Some(&tree)
+            || run["heimdall"]["project_tree"].as_str() != Some(&tree)
+        {
+            bail!("El proyecto del corpus no coincide con ambas condiciones");
+        }
+    } else {
+        eprintln!("No se verificó el corpus: usa --dataset para contrastar preguntas y árbol Git.");
+    }
     let refs: Vec<Value> = serde_json::from_slice(&fs::read(reference)?)?;
     let mut ids = BTreeSet::new();
     let mut cases = Vec::new();

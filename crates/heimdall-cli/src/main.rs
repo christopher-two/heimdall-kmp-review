@@ -28,9 +28,11 @@ fn main() -> Result<()> {
             image,
             memory_mib,
         } => benchmark::run(&dataset, &reviewer_dir, &heimdall, &image, memory_mib)?,
-        Action::BenchmarkPrepareEvaluation { run, reference } => {
-            benchmark::prepare_evaluation(&run, &reference)?
-        }
+        Action::BenchmarkPrepareEvaluation {
+            run,
+            reference,
+            dataset,
+        } => benchmark::prepare_evaluation(&run, &reference, dataset.as_deref())?,
         Action::CandidateContext {
             module,
             kind,

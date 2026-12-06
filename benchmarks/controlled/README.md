@@ -10,7 +10,7 @@ cargo build -p kmp-review --release
 ./target/release/kmp-review benchmark-run --dataset benchmarks/controlled \
   --reviewer-dir /ruta/al/paquete --heimdall ./target/release/kmp-review > /tmp/heimdall-run.json
 ./target/release/kmp-review benchmark-prepare-evaluation --run /tmp/heimdall-run.json \
-  --reference benchmarks/controlled/reference.json > /tmp/heimdall-evaluation.json
+  --reference benchmarks/controlled/reference.json --dataset benchmarks/controlled > /tmp/heimdall-evaluation.json
 ./target/release/kmp-review evaluate --input /tmp/heimdall-evaluation.json
 ```
 
@@ -32,3 +32,5 @@ kmp-review benchmark-compare-review --reference benchmarks/controlled/reference.
 ```
 
 El paquete contiene proyecto, preguntas y plantilla con respuestas vacías; no incluye referencias ni resultados anteriores. El proyecto exportado tiene todos los archivos en staging, igual que en el benchmark. La persona revisora debe responder sin acceder al repositorio original ni a las etiquetas, y aportar rutas y líneas. La comparación muestra coincidencias, desacuerdos y pendientes sin alterar las etiquetas. La independencia y la validez de la evidencia requieren comprobación humana; este comando no las certifica. La exportación no reemplaza carpetas existentes y rechaza symlinks y metadatos Git previos del proyecto de entrada.
+
+Al preparar métricas, `--dataset` contrasta el SHA-256 de las preguntas y el árbol Git del proyecto con ambas condiciones registradas. Un corpus diferente o una ejecución antigua sin esas huellas se rechaza. Si se omite la opción se mantiene compatibilidad, pero se advierte que el corpus no se verificó; esto tampoco autentica las etiquetas ni certifica la revisión independiente.

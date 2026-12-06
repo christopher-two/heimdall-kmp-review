@@ -38,6 +38,8 @@ pub(crate) enum Action {
         run: PathBuf,
         #[arg(long)]
         reference: PathBuf,
+        #[arg(long)]
+        dataset: Option<PathBuf>,
     },
     CandidateContext {
         #[arg(long)]

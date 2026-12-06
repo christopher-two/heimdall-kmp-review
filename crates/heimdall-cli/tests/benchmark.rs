@@ -134,3 +134,52 @@ fn benchmark_memory_limit_rejects_values_outside_supported_range() {
         assert!(String::from_utf8_lossy(&output.stderr).contains("memory-mib"));
     }
 }
+
+#[test]
+fn evaluation_rejects_corpus_drift_before_using_labels() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../benchmarks");
+    let source = root.join("controlled_extended");
+    let temp = tempfile::tempdir().unwrap();
+    for entry in walkdir::WalkDir::new(&source) {
+        let entry = entry.unwrap();
+        let dest = temp
+            .path()
+            .join(entry.path().strip_prefix(&source).unwrap());
+        if entry.file_type().is_dir() {
+            fs::create_dir_all(dest).unwrap();
+        } else if entry.file_type().is_file() {
+            fs::copy(entry.path(), dest).unwrap();
+        }
+    }
+    let run = root.join("results/2026-12-06-forced-context.json");
+    let invoke = || {
+        Command::new(env!("CARGO_BIN_EXE_kmp-review"))
+            .arg("benchmark-prepare-evaluation")
+            .arg("--run")
+            .arg(&run)
+            .arg("--reference")
+            .arg(temp.path().join("reference.json"))
+            .arg("--dataset")
+            .arg(temp.path())
+            .output()
+            .unwrap()
+    };
+    let original = invoke();
+    assert!(
+        original.status.success(),
+        "{}",
+        String::from_utf8_lossy(&original.stderr)
+    );
+    let tasks = temp.path().join("tasks.json");
+    let original_tasks = fs::read(&tasks).unwrap();
+    fs::write(&tasks, b"[]\n").unwrap();
+    assert!(!invoke().status.success());
+    fs::write(&tasks, original_tasks).unwrap();
+    fs::write(
+        temp.path()
+            .join("project/ui/src/commonMain/kotlin/example/ui/Alpha.kt"),
+        "changed\n",
+    )
+    .unwrap();
+    assert!(!invoke().status.success());
+}

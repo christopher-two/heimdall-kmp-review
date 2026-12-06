@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- La preparación de métricas puede verificar preguntas y árbol Git contra ambas condiciones del benchmark.
+
 - Registrado un control experimental con auditoría añadida, incluyendo métricas pareadas y casos pendientes.
 
 - Añadido control experimental que entrega resultados de auditoría obligatoriamente al revisor local.
