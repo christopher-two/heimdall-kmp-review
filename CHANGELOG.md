@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Añadidas revisión y consulta de candidatos desde blobs staged, con detección de índice obsoleto y aviso de truncamientos.
+
 - `candidate-context` admite caché personalizada e incluye reglas por ruta y usos sintácticos acotados.
 
 - Deduplicados pares inversos y añadida detección léxica de composables pequeños con motivo de coincidencia; la versión de captura cambia a 12.

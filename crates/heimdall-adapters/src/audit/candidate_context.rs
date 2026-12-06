@@ -19,18 +19,44 @@ pub fn candidate_context(
     if snapshot(&cache.records, cache.profile.as_deref())? != expected {
         bail!("La captura no coincide; ejecuta audit de nuevo");
     }
+    let context = context_from_records(
+        &cache.records,
+        cache.profile.as_deref(),
+        module,
+        kind,
+        index,
+        expected,
+        "working_tree_git_tracked_and_untracked_nonignored",
+        &|path| {
+            let full = fs::canonicalize(repo.join(path))?;
+            if !full.starts_with(repo) {
+                bail!("Archivo del candidato fuera del proyecto");
+            }
+            Ok(fs::read(full)?)
+        },
+    )?;
+    super::decision_input::validate_index_snapshot_at(repo, expected, cache_dir)?;
+    Ok(context)
+}
+
+pub(super) fn context_from_records(
+    records: &[Record],
+    profile: Option<&str>,
+    module: &str,
+    kind: &str,
+    index: usize,
+    expected: &str,
+    scope: &str,
+    read: &impl Fn(&str) -> Result<Vec<u8>>,
+) -> Result<Value> {
     let field = match kind {
         "signal" => "signals",
         "similar" => "similar_candidates",
         "same-name" => "same_name_candidates",
         _ => bail!("Tipo de candidato desconocido"),
     };
-    let modules: BTreeSet<String> = cache
-        .records
-        .iter()
-        .map(|record| record.module.clone())
-        .collect();
-    let rules: Vec<Value> = match cache.profile.as_deref() {
+    let modules: BTreeSet<String> = records.iter().map(|record| record.module.clone()).collect();
+    let rules: Vec<Value> = match profile {
         Some("jukskani") => {
             serde_json::from_str(include_str!("../../../../profiles/jukskani/rules.json"))?
         }
@@ -38,7 +64,7 @@ pub fn candidate_context(
         Some(_) => bail!("Perfil de caché desconocido"),
     };
     let (_, units) = build_units(
-        &cache.records,
+        &records,
         &rules,
         &modules,
         &Progress::default(),
@@ -51,14 +77,14 @@ pub fn candidate_context(
         .as_array()
         .and_then(|items| items.first())
         .context("No existe un candidato en ese índice")?;
-    let mut locations = vec![location(repo, &cache.records, candidate, "path", "line")?];
+    let mut locations = vec![location(&records, candidate, "path", "line", read)?];
     if kind != "signal" {
         locations.push(location(
-            repo,
-            &cache.records,
+            &records,
             candidate,
             "other_path",
             "other_line",
+            read,
         )?);
     }
     let applicable_rules: Vec<_> = rules
@@ -77,19 +103,22 @@ pub fn candidate_context(
             })
         })
         .collect();
-    // Recheck inventory and all tracked content after the bounded reads. The working tree remains non-atomic.
-    super::decision_input::validate_index_snapshot_at(repo, expected, cache_dir)?;
+    let source_limit = if scope == "git_index_blobs" {
+        "Se leen blobs del índice; el análisis rechaza conflictos, submódulos y enlaces simbólicos."
+    } else {
+        "La captura del árbol de trabajo no es atómica."
+    };
     Ok(
-        json!({"version":1,"snapshot":expected,"scope":"working_tree_git_tracked_and_untracked_nonignored","profile":cache.profile,"module":module,"kind":kind,"index":index,"candidate":candidate,"locations":locations,"rules":applicable_rules,"rule_selection":"coincidencia_de_rutas_del_candidato","limitations":["La captura del árbol de trabajo no es atómica.","Los fragmentos son limitados y no prueban una infracción; consulta el archivo completo y las reglas relevantes.","Los usos son coincidencias sintácticas por nombre, no resuelven símbolos.","Las similitudes y señales son heurísticas; no se resuelven símbolos ni comportamiento."]}),
+        json!({"version":1,"snapshot":expected,"scope":scope,"profile":profile,"module":module,"kind":kind,"index":index,"candidate":candidate,"locations":locations,"rules":applicable_rules,"rule_selection":"coincidencia_de_rutas_del_candidato","limitations":[source_limit,"Los fragmentos son limitados y no prueban una infracción; consulta el archivo completo y las reglas relevantes.","Los usos son coincidencias sintácticas por nombre, no resuelven símbolos.","Las similitudes y señales son heurísticas; no se resuelven símbolos ni comportamiento."]}),
     )
 }
 
 fn location(
-    repo: &Path,
     records: &[Record],
     candidate: &Value,
     path_key: &str,
     line_key: &str,
+    read: &impl Fn(&str) -> Result<Vec<u8>>,
 ) -> Result<Value> {
     let path = candidate[path_key].as_str().context("Candidato sin ruta")?;
     let line = candidate[line_key]
@@ -101,11 +130,7 @@ fn location(
         .iter()
         .find(|record| record.path == path)
         .context("Archivo del candidato fuera del índice")?;
-    let full = fs::canonicalize(repo.join(path))?;
-    if !full.starts_with(repo) {
-        bail!("Archivo del candidato fuera del proyecto");
-    }
-    let bytes = fs::read(full)?;
+    let bytes = read(path)?;
     if hash(&bytes) != record.hash {
         bail!("Cambió el archivo del candidato; ejecuta audit de nuevo");
     }

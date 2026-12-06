@@ -20,15 +20,21 @@ fn main() -> Result<()> {
             index,
             snapshot,
             cache_dir,
+            staged,
+            profile,
         } => {
-            let context = audit::candidate_context(
-                &repo,
-                &module,
-                &kind,
-                index,
-                &snapshot,
-                cache_dir.as_deref(),
-            )?;
+            let context = if staged {
+                audit::staged_context(&repo, &module, &kind, index, &snapshot, profile.as_deref())?
+            } else {
+                audit::candidate_context(
+                    &repo,
+                    &module,
+                    &kind,
+                    index,
+                    &snapshot,
+                    cache_dir.as_deref(),
+                )?
+            };
             println!("{}", serde_json::to_string_pretty(&context)?);
         }
         Action::Evaluate { input } => evaluation::run(&input)?,
@@ -136,7 +142,15 @@ fn main() -> Result<()> {
                 .collect();
             println!("{}", serde_json::to_string_pretty(&selected)?);
         }
-        Action::Prepare { limit, profile } => {
+        Action::Prepare {
+            limit,
+            profile,
+            staged_snapshot,
+        } if staged_snapshot => {
+            let result = audit::prepare_staged(&repo, profile.as_deref(), limit)?;
+            println!("{}", serde_json::to_string_pretty(&result)?);
+        }
+        Action::Prepare { limit, profile, .. } => {
             let diff = git(
                 &repo,
                 &[

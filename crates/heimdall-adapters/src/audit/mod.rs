@@ -10,6 +10,8 @@ pub use decision_policy::validate_candidate_policy;
 mod gradle;
 mod parsing;
 mod progress;
+mod staged;
+pub use staged::{prepare_staged, staged_context};
 #[cfg(test)]
 mod tests;
 mod units;

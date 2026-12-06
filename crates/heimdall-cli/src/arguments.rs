@@ -20,6 +20,10 @@ pub(crate) enum Action {
         snapshot: String,
         #[arg(long)]
         cache_dir: Option<PathBuf>,
+        #[arg(long, conflicts_with = "cache_dir")]
+        staged: bool,
+        #[arg(long, requires = "staged")]
+        profile: Option<String>,
     },
     Evaluate {
         #[arg(long)]
@@ -96,6 +100,8 @@ pub(crate) enum Action {
         limit: usize,
         #[arg(long)]
         profile: Option<String>,
+        #[arg(long)]
+        staged_snapshot: bool,
     },
     Find {
         query: String,

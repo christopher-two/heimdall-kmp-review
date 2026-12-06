@@ -1,0 +1,138 @@
+use std::{fs, path::Path, process::Command};
+
+fn git(repo: &Path, args: &[&str]) {
+    let out = Command::new("git")
+        .arg("-C")
+        .arg(repo)
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+}
+#[test]
+fn staged_review_and_context_ignore_unstaged_edits_and_show_deletions() {
+    let repo = tempfile::tempdir().unwrap();
+    git(repo.path(), &["init", "-q"]);
+    git(repo.path(), &["config", "user.name", "Fixture"]);
+    git(
+        repo.path(),
+        &["config", "user.email", "fixture@example.invalid"],
+    );
+    fs::create_dir(repo.path().join("feature")).unwrap();
+    fs::write(repo.path().join("feature/build.gradle.kts"), "plugins {}\n").unwrap();
+    fs::write(repo.path().join("feature/B.kt"), "fun shared() = 2\n").unwrap();
+    fs::write(repo.path().join("feature/Old.kt"), "class Old\n").unwrap();
+    git(repo.path(), &["add", "."]);
+    git(repo.path(), &["commit", "-qm", "base"]);
+    fs::remove_file(repo.path().join("feature/Old.kt")).unwrap();
+    fs::write(repo.path().join("feature/A.kt"), "fun shared() = 1\n").unwrap();
+    git(repo.path(), &["add", "-A"]);
+    fs::write(repo.path().join("feature/A.kt"), "fun unstaged() = 99\n").unwrap();
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_kmp-review"))
+            .arg("--repo")
+            .arg(repo.path())
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let result = run(&["prepare", "--staged-snapshot"]);
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(report["scope"], "git_index_blobs");
+    assert!(report["diff"]
+        .as_str()
+        .unwrap()
+        .contains("fun shared() = 1"));
+    assert!(!report["diff"].as_str().unwrap().contains("unstaged"));
+    assert!(report["changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|v| v["status"] == "D" && v["path"] == "feature/Old.kt"));
+    assert_eq!(report["units"][0]["same_name_candidates_total"], 1);
+    let snapshot = report["snapshot"].as_str().unwrap();
+    let context = run(&[
+        "candidate-context",
+        "--staged",
+        "--module",
+        "feature",
+        "--kind",
+        "same-name",
+        "--index",
+        "0",
+        "--snapshot",
+        snapshot,
+    ]);
+    assert!(
+        context.status.success(),
+        "{}",
+        String::from_utf8_lossy(&context.stderr)
+    );
+    let text = String::from_utf8(context.stdout).unwrap();
+    assert!(text.contains("fun shared() = 1"));
+    assert!(!text.contains("unstaged"));
+    git(repo.path(), &["add", "feature/A.kt"]);
+    assert!(!run(&[
+        "candidate-context",
+        "--staged",
+        "--module",
+        "feature",
+        "--kind",
+        "same-name",
+        "--index",
+        "0",
+        "--snapshot",
+        snapshot
+    ])
+    .status
+    .success());
+}
+
+#[test]
+fn staged_review_rejects_unresolved_index_conflicts() {
+    use std::io::Write;
+    use std::process::Stdio;
+    let repo = tempfile::tempdir().unwrap();
+    git(repo.path(), &["init", "-q"]);
+    fs::write(repo.path().join("Conflict.kt"), "class Example\n").unwrap();
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(repo.path())
+        .args(["hash-object", "-w", "Conflict.kt"])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let oid = String::from_utf8(output.stdout).unwrap();
+    let mut child = Command::new("git")
+        .arg("-C")
+        .arg(repo.path())
+        .args(["update-index", "--index-info"])
+        .stdin(Stdio::piped())
+        .spawn()
+        .unwrap();
+    write!(
+        child.stdin.take().unwrap(),
+        "100644 {} 1\tConflict.kt\n100644 {} 2\tConflict.kt\n",
+        oid.trim(),
+        oid.trim()
+    )
+    .unwrap();
+    assert!(child.wait().unwrap().success());
+    let result = Command::new(env!("CARGO_BIN_EXE_kmp-review"))
+        .arg("--repo")
+        .arg(repo.path())
+        .args(["prepare", "--staged-snapshot"])
+        .output()
+        .unwrap();
+    assert!(!result.status.success());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("conflictos"));
+}
