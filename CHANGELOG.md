@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Añadido control experimental que entrega resultados de auditoría obligatoriamente al revisor local.
+
 - Registrado un ensayo exploratorio del corpus ampliado con selección de auditoría y respuestas pendientes.
 
 - Añadido adaptador experimental que descubre módulos de auditoría en lugar de fijar sus nombres.
