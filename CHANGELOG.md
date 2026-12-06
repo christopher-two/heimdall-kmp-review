@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Documentada una comparación exploratoria de dos revisores y las limitaciones observadas en las señales automáticas.
+
 - Añadido corpus sintético inicial de cuatro casos y plantilla de evaluación sin predicciones; aún no constituye una medición comparativa.
 
 - Añadido `candidate-context` para obtener fragmentos locales acotados de señales y candidatos por módulo y captura, con verificación de cambios antes y después.
