@@ -15,3 +15,5 @@ La [evaluación aislada](../benchmarks/controlled/README.md) incluye un ejecutor
 Se realizó un [ensayo local exploratorio con modelo pequeño](../benchmarks/results/2026-12-06-local-model-run.md); el adaptador no es un agente autónomo y las etiquetas no están validadas.
 
 Un [segundo ensayo exploratorio](../benchmarks/results/2026-12-06-compact-model-run.md) usa informes compactos y un contexto limitado; no demuestra causalidad ni sustituye la evaluación con un agente autónomo.
+
+Un [ensayo de selección limitada](../benchmarks/results/2026-12-06-tool-choice-run.md) registra si el modelo decide llamar a `audit`; no constituye una evaluación de un agente general ni usa etiquetas validadas.

@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Documentado un ensayo de selección limitada de herramienta por un modelo local, con sus decisiones por caso.
+
 - Registrado un segundo ensayo local con informes compactos y contexto acotado, manteniendo explícitas sus limitaciones.
 
 - Documentado un ensayo exploratorio local con modelo pequeño, incluyendo resultados y límites metodológicos.

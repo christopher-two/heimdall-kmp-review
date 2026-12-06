@@ -1,0 +1,9 @@
+# Ensayo local de selección de herramienta — 6 de diciembre de 2026
+
+Se repitieron las seis preguntas del corpus con Qwen2.5-Coder-0.5B-Instruct Q4_K_M en contenedores sin red con una CPU y 1 GiB. Ambas condiciones recibieron los mismos archivos y listado staged. En la condición asistida, antes de cada pregunta se pidió al modelo elegir `AUDIT` o `SKIP`; solo cuando seleccionó `AUDIT` el adaptador ejecutó una auditoría de cada uno de los dos módulos e incluyó un resumen. Es una selección limitada entre dos opciones, no un agente general que elija archivos o argumentos.
+
+El modelo eligió `AUDIT` en los seis casos y respondió `YES` a las seis preguntas en ambas condiciones. Según etiquetas preliminares no verificadas independientemente, son tres aciertos y tres falsos positivos por condición. En este ensayo la herramienta no cambió ninguna respuesta y no hubo selectividad observable; no prueba que otros modelos o proyectos se comporten igual.
+
+Los tiempos incluyendo Docker fueron 39,615 s sin herramienta y 78,108 s con selección asistida; los RSS máximos informados por `time` fueron 672 752 y 673 004 KiB. Cada pregunta carga el modelo de nuevo y la condición asistida realiza una inferencia adicional para elegir; el orden es fijo y solo hay una repetición. No se midieron tokens ni costes. Estos valores describen el experimento, no un ahorro o penalización general de Heimdall.
+
+Las respuestas, elecciones y huellas están en [JSON](2026-12-06-tool-choice-run.json), y el adaptador Rust está en `benchmarks/controlled/reviewers/qwen_tool_choice`. Los pesos y llama.cpp coinciden con el [ensayo anterior](2026-12-06-local-model-run.md). Las referencias siguen pendientes de validación independiente. El siguiente experimento necesita corpus más amplio, más repeticiones y un revisor capaz de decidir argumentos y buscar evidencia específica.
