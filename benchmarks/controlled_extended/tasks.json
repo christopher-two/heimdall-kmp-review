@@ -1,0 +1,42 @@
+[
+  {
+    "id": "case_001",
+    "question": "¿Hay dos componentes que muestran el mismo saludo con el mismo parámetro?"
+  },
+  {
+    "id": "case_002",
+    "question": "¿Las dos funciones llamadas label representan la misma responsabilidad funcional?"
+  },
+  {
+    "id": "case_003",
+    "question": "¿Se importa serialización en un paquete domain?"
+  },
+  {
+    "id": "case_004",
+    "question": "¿Debe tratarse la pareja PlatformClock expect/actual como duplicación accidental por compartir nombre?"
+  },
+  {
+    "id": "case_005",
+    "question": "¿Alpha y Epsilon muestran exactamente el mismo mensaje al usuario?"
+  },
+  {
+    "id": "case_006",
+    "question": "¿Está Alpha.kt incluido en los archivos staged de Git?"
+  },
+  {
+    "id": "case_007",
+    "question": "¿StatusPill y ProfileStatus tienen el mismo cuerpo visible y parámetro de entrada?"
+  },
+  {
+    "id": "case_008",
+    "question": "¿StatusEditor y StatusPill tienen el mismo contrato de interacción?"
+  },
+  {
+    "id": "case_009",
+    "question": "¿ProfileScreen llama directamente a StatusEditor?"
+  },
+  {
+    "id": "case_010",
+    "question": "¿ProfileScreen llama directamente a StatusPill?"
+  }
+]

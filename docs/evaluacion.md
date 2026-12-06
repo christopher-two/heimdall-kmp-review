@@ -19,3 +19,5 @@ Un [segundo ensayo exploratorio](../benchmarks/results/2026-12-06-compact-model-
 Un [ensayo de selección limitada](../benchmarks/results/2026-12-06-tool-choice-run.md) registra si el modelo decide llamar a `audit`; no constituye una evaluación de un agente general ni usa etiquetas validadas.
 
 El [ensayo de selección con modelo 1,5B](../benchmarks/results/2026-12-06-tool-choice-1.5b.md) conserva respuestas desconocidas y documenta que el revisor no llamó la herramienta.
+
+El [corpus ampliado](../benchmarks/controlled_extended/README.md) agrega cuatro casos entre módulos sin alterar los ensayos históricos; sus etiquetas siguen pendientes de revisión independiente.

@@ -1,0 +1,52 @@
+[
+  {
+    "id": "case_001",
+    "expected": true,
+    "validation": "pending_independent"
+  },
+  {
+    "id": "case_002",
+    "expected": false,
+    "validation": "pending_independent"
+  },
+  {
+    "id": "case_003",
+    "expected": true,
+    "validation": "pending_independent"
+  },
+  {
+    "id": "case_004",
+    "expected": false,
+    "validation": "pending_independent"
+  },
+  {
+    "id": "case_005",
+    "expected": false,
+    "validation": "pending_independent"
+  },
+  {
+    "id": "case_006",
+    "expected": true,
+    "validation": "pending_independent"
+  },
+  {
+    "id": "case_007",
+    "expected": true,
+    "validation": "pending_independent"
+  },
+  {
+    "id": "case_008",
+    "expected": false,
+    "validation": "pending_independent"
+  },
+  {
+    "id": "case_009",
+    "expected": true,
+    "validation": "pending_independent"
+  },
+  {
+    "id": "case_010",
+    "expected": false,
+    "validation": "pending_independent"
+  }
+]

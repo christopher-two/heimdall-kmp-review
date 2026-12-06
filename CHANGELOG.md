@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Añadido corpus sintético ampliado para evaluar reutilización entre módulos, contratos y llamadas directas, con etiquetas pendientes.
+
 - Registrado un ensayo local de selección de herramienta con modelo 1,5B y casos pendientes explícitos.
 
 - La evaluación aislada admite un límite de memoria configurable y lo registra en sus resultados.
