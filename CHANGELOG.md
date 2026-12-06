@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Añadida comprobación del corpus ampliado para candidatos entre módulos, variantes editables y usos sintácticos directos.
+
 - Composables de una línea con cuerpo exacto y estructura igual pueden aparecer como candidatos entre módulos; la captura pasa a versión 16.
 
 - Añadido corpus sintético ampliado para evaluar reutilización entre módulos, contratos y llamadas directas, con etiquetas pendientes.
