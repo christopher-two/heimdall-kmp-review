@@ -2,10 +2,16 @@ use super::*;
 use heimdall_core::decisions::{Candidate, Category, DecisionInput};
 
 pub(super) fn current_cache(repo: &Path) -> Result<Cache> {
-    let path = std::env::temp_dir().join("kmp-review-cache").join(format!(
-        "{}.sqlite",
-        hash(repo.to_string_lossy().as_bytes())
-    ));
+    current_cache_at(repo, None)
+}
+pub(super) fn current_cache_at(repo: &Path, cache_dir: Option<&Path>) -> Result<Cache> {
+    let path = cache_dir
+        .map(Path::to_path_buf)
+        .unwrap_or_else(|| std::env::temp_dir().join("kmp-review-cache"))
+        .join(format!(
+            "{}.sqlite",
+            hash(repo.to_string_lossy().as_bytes())
+        ));
     let cache = load_cache(&path).context(
         "Ejecuta audit en el proyecto con la caché predeterminada antes de preparar candidatos",
     )?;
@@ -50,7 +56,14 @@ pub(super) fn current_cache(repo: &Path) -> Result<Cache> {
     Ok(cache)
 }
 pub fn validate_index_snapshot(repo: &Path, expected: &str) -> Result<()> {
-    let cache = current_cache(repo)?;
+    validate_index_snapshot_at(repo, expected, None)
+}
+pub(super) fn validate_index_snapshot_at(
+    repo: &Path,
+    expected: &str,
+    cache_dir: Option<&Path>,
+) -> Result<()> {
+    let cache = current_cache_at(repo, cache_dir)?;
     if snapshot(&cache.records, cache.profile.as_deref())? != expected {
         bail!("La captura del proyecto cambió; genera los candidatos de nuevo");
     }

@@ -18,6 +18,8 @@ pub(crate) enum Action {
         index: usize,
         #[arg(long)]
         snapshot: String,
+        #[arg(long)]
+        cache_dir: Option<PathBuf>,
     },
     Evaluate {
         #[arg(long)]

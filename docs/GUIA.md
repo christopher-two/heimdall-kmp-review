@@ -93,7 +93,7 @@ El paquete incluye `source` con el alcance de la auditoría, commit o índice cu
 
 ### Contexto acotado de un candidato
 
-Con una auditoría reciente del árbol de trabajo que use la caché predeterminada, consulta un candidato por su índice absoluto (desde cero), tipo y `snapshot_sha256`:
+Con una auditoría reciente del árbol de trabajo, consulta un candidato por su índice absoluto (desde cero), tipo y `snapshot_sha256`:
 
 ```sh
 kmp-review --repo /ruta/proyecto audit --module feature/example/domain > /tmp/heimdall-audit.json
@@ -101,7 +101,7 @@ kmp-review --repo /ruta/proyecto candidate-context --module feature/example/doma
   --kind similar --index 0 --snapshot "$(jq -r .snapshot_sha256 /tmp/heimdall-audit.json)"
 ```
 
-`--kind` acepta `signal`, `similar` y `same-name`; el índice corresponde a la lista completa, no a la posición relativa de una página con offset distinto de cero. La respuesta contiene el candidato, ubicación, módulo, source set, huella de archivo, firma cuando se encuentra, y hasta 20 líneas cercanas por ubicación, limitadas a 200 caracteres por línea y 2400 en total por ubicación. Indica los recortes y no envía datos fuera del equipo. Si cambian los archivos, el inventario, el perfil de la caché o la captura, rechaza la consulta y hay que auditar de nuevo. Comprueba el inventario y el contenido antes y después, lo que implica leer el proyecto y no garantiza atomicidad. Esta primera versión no admite capturas de commit o staging ni cachés personalizadas; el contexto es local y puede contener datos sensibles. No sustituye leer el código completo, verificar reglas ni confirmar las señales heurísticas.
+`--kind` acepta `signal`, `similar` y `same-name`; el índice corresponde a la lista completa, no a la posición relativa de una página con offset distinto de cero. La respuesta contiene el candidato, ubicación, módulo, source set, huella de archivo, firma cuando se encuentra, y hasta 20 líneas cercanas por ubicación, limitadas a 200 caracteres por línea y 2400 en total por ubicación. Indica los recortes y no envía datos fuera del equipo. Si cambian los archivos, el inventario, el perfil de la caché o la captura, rechaza la consulta y hay que auditar de nuevo. Comprueba el inventario y el contenido antes y después, lo que implica leer el proyecto y no garantiza atomicidad. Para una caché personalizada, usa el mismo `--cache-dir` que en `audit`. Incluye reglas del perfil seleccionadas por coincidencia de ruta y hasta diez coincidencias de usos sintácticos por nombre; no resuelve símbolos. Esta versión no admite capturas de commit o staging; el contexto es local y puede contener datos sensibles. No sustituye leer el código completo, verificar reglas ni confirmar las señales heurísticas.
 
 Para contrastar los resultados con el inventario de cada módulo, proporciona todos los paquetes pertinentes al consolidar:
 

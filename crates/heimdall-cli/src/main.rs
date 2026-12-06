@@ -19,8 +19,16 @@ fn main() -> Result<()> {
             kind,
             index,
             snapshot,
+            cache_dir,
         } => {
-            let context = audit::candidate_context(&repo, &module, &kind, index, &snapshot)?;
+            let context = audit::candidate_context(
+                &repo,
+                &module,
+                &kind,
+                index,
+                &snapshot,
+                cache_dir.as_deref(),
+            )?;
             println!("{}", serde_json::to_string_pretty(&context)?);
         }
         Action::Evaluate { input } => evaluation::run(&input)?,

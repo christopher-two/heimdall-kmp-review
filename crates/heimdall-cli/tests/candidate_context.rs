@@ -64,6 +64,31 @@ fn context_is_bounded_selected_and_rejects_stale_snapshot() {
     assert_eq!(context["locations"][0]["declaration"]["name"], "SameName");
     assert!(context["locations"][0]["file_sha256"].as_str().is_some());
     assert!(context["locations"][0]["excerpt"].as_array().unwrap().len() <= 20);
+    let cache_dir = tempfile::tempdir().unwrap();
+    let cache_path = cache_dir.path().to_str().unwrap();
+    assert!(
+        run(&["audit", "--module", "feature/ui", "--cache-dir", cache_path])
+            .status
+            .success()
+    );
+    let custom = run(&[
+        "candidate-context",
+        "--module",
+        "feature/ui",
+        "--kind",
+        "same-name",
+        "--index",
+        "0",
+        "--snapshot",
+        snapshot,
+        "--cache-dir",
+        cache_path,
+    ]);
+    assert!(
+        custom.status.success(),
+        "{}",
+        String::from_utf8_lossy(&custom.stderr)
+    );
     let missing = run(&[
         "candidate-context",
         "--module",
