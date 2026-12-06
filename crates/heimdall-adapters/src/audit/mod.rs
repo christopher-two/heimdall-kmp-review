@@ -1,6 +1,8 @@
 use anyhow::{bail, Context, Result};
 use heimdall_core::content_hash;
 mod cache;
+mod decision_input;
+pub use decision_input::{prepare_candidates, validate_index_snapshot};
 mod gradle;
 mod parsing;
 mod progress;
@@ -21,7 +23,7 @@ use std::{
 };
 use units::build_units;
 
-const VERSION: u32 = 7;
+const VERSION: u32 = 8;
 #[derive(Serialize, Deserialize, Clone)]
 struct Declaration {
     line: usize,
@@ -29,6 +31,8 @@ struct Declaration {
     kind: String,
     signature: String,
     fingerprint: Vec<String>,
+    composable: bool,
+    preview: bool,
 }
 #[derive(Serialize, Deserialize, Clone)]
 struct Signal {
@@ -265,6 +269,7 @@ pub fn run(
             })
         })
         .collect();
+    let components:Vec<_> = records.iter().filter(|r|module_filter.is_none_or(|m|r.module==m)).flat_map(|r|r.declarations.iter().filter(|d| d.composable).map(|d| serde_json::json!({"name":d.name,"path":r.path,"line":d.line,"module":r.module,"source_set":r.source_set,"kind":if d.preview {"preview"} else if d.name.ends_with("Screen") {"screen"} else if d.name.ends_with("Root") {"root"} else {"component"},"classification":"naming_convention"}))).collect();
     let (project_units_total, units) = build_units(
         &records,
         &rules,
@@ -278,7 +283,7 @@ pub fn run(
     println!(
         "{}",
         serde_json::to_string_pretty(
-            &serde_json::json!({"scope":if source_commit.is_some_and(|v|v.starts_with("index:")){"git_index_blobs"}else if source_commit.is_some(){"git_commit_blobs"}else{"working_tree_git_tracked_and_untracked_nonignored"},"source_commit":source_commit,"gradle_graph_input":gradle_graph_path,"profile":profile,"coverage":{"indexed_files":records.len(),"failed_files":errors,"changed_during_scan":changed,"semantic_reviewed_files_declared":progress.modules.values().map(|a|a.files.len()).sum::<usize>(),"units_total":project_units_total,"units_with_attestation":progress.modules.len(),"units_returned":units.len(),"inventory_changed":inventory_changed},"cache":{"path":cache_path,"reused":reused,"parsed":updated},"snapshot_status":if !errors.is_empty(){"incompleto"}else if !changed.is_empty() || inventory_changed {"inestable"}else{"estable_no_atomico"},"snapshot_sha256":snapshot_id,"included_builds":included_builds,"units":units,"limitations":["Inventario limitado a Kotlin, Gradle Kotlin y catálogo de versiones; Git ignora archivos excluidos.","Análisis estático parcial; un grafo evaluado adicional puede haberse generado en otro momento y no está vinculado al snapshot.","Señales y similitudes léxicas son candidatos; la comparación por líneas no comprende Kotlin ni prueba duplicación.","El avance es declarado por el revisor; no demuestra que se haya revisado semánticamente cada archivo.","El árbol de trabajo no es atómico; las capturas de commit rechazan submódulos y enlaces simbólicos."]})
+            &serde_json::json!({"scope":if source_commit.is_some_and(|v|v.starts_with("index:")){"git_index_blobs"}else if source_commit.is_some(){"git_commit_blobs"}else{"working_tree_git_tracked_and_untracked_nonignored"},"source_commit":source_commit,"gradle_graph_input":gradle_graph_path,"profile":profile,"coverage":{"indexed_files":records.len(),"failed_files":errors,"changed_during_scan":changed,"semantic_reviewed_files_declared":progress.modules.values().map(|a|a.files.len()).sum::<usize>(),"units_total":project_units_total,"units_with_attestation":progress.modules.len(),"units_returned":units.len(),"inventory_changed":inventory_changed},"cache":{"path":cache_path,"reused":reused,"parsed":updated},"snapshot_status":if !errors.is_empty(){"incompleto"}else if !changed.is_empty() || inventory_changed {"inestable"}else{"estable_no_atomico"},"snapshot_sha256":snapshot_id,"included_builds":included_builds,"components_total":components.len(),"components":components.iter().skip(offset).take(limit.clamp(1,100)).collect::<Vec<_>>(),"components_next_offset":if offset.saturating_add(limit.clamp(1,100))<components.len(){Some(offset+limit.clamp(1,100))}else{None},"units":units,"limitations":["Inventario limitado a Kotlin, Gradle Kotlin y catálogo de versiones; Git ignora archivos excluidos.","Análisis estático parcial; un grafo evaluado adicional puede haberse generado en otro momento y no está vinculado al snapshot.","Señales y similitudes léxicas son candidatos; la comparación por líneas no comprende Kotlin ni prueba duplicación.","El avance es declarado por el revisor; no demuestra que se haya revisado semánticamente cada archivo.","El árbol de trabajo no es atómico; las capturas de commit rechazan submódulos y enlaces simbólicos."]})
         )?
     );
     Ok(())

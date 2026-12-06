@@ -57,3 +57,38 @@ fn merge_rejects_results_from_different_snapshots() {
     .status
     .success());
 }
+
+#[test]
+fn decisions_require_matching_preview_before_any_request() {
+    let temp = tempfile::tempdir().unwrap();
+    let input = temp.path().join("decision.json");
+    fs::write(
+        &input,
+        serde_json::json!({
+            "version":1,"project":temp.path().to_str().unwrap(),"snapshot":"synthetic",
+            "candidates":[{"id":"a","category":"duplicate","context":"Example A and Example B"}]
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let preview = run(&[
+        "--repo",
+        temp.path().to_str().unwrap(),
+        "decisions-preview",
+        "--input",
+        input.to_str().unwrap(),
+    ]);
+    assert!(preview.status.success());
+    let result: serde_json::Value = serde_json::from_slice(&preview.stdout).unwrap();
+    assert_eq!(result["payload"]["model"], "gemini-decision-1");
+    let rejected = run(&[
+        "--repo",
+        temp.path().to_str().unwrap(),
+        "decisions-run",
+        "--input",
+        input.to_str().unwrap(),
+        "--confirm",
+        "incorrect",
+    ]);
+    assert!(!rejected.status.success());
+}

@@ -103,3 +103,7 @@ cargo build --release
 ```
 
 Para colaborar, consulta la [guía de contribución](CONTRIBUTING.md). Consulta el [changelog](CHANGELOG.md) para conocer los cambios y las [decisiones técnicas](docs/decisions/0001-gradle-graph.md) para entender sus límites.
+
+## Prototipo de escritorio
+
+Hay una primera interfaz GPUI para abrir informes de auditoría y explorar módulos. Consulta [desktop/README.md](desktop/README.md) para compilarla y conocer sus limitaciones.

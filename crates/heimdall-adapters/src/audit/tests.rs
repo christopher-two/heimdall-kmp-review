@@ -61,3 +61,41 @@ fn syntax_tree_ignores_comments_and_finds_multiline_functions() {
     assert!(r.declarations.iter().any(|d| d.name == "Actual"));
     assert!(!r.declarations.iter().any(|d| d.name == "Fake"));
 }
+
+#[test]
+fn compose_catalog_identifies_annotated_functions_and_previews() {
+    let modules = BTreeSet::from(["feature/example".to_string()]);
+    let decl = Regex::new(
+        r"\b(class|interface|object|fun|typealias)\s+(?:<[^>]+>\s*)?([A-Za-z_][A-Za-z0-9_]*)",
+    )
+    .unwrap();
+    let dep = Regex::new(r#"project\s*\(\s*["'](:[^"']+)["']\s*\)"#).unwrap();
+    let accessor = Regex::new(r"\bprojects\.([A-Za-z_][A-Za-z0-9_.]*)").unwrap();
+    let source = b"@Composable\nfun ExampleScreen() {}\n@Preview\n@Composable\nfun ExamplePreview() {}\nfun Utility() {}\n";
+    let record = parse(
+        "feature/example/Example.kt",
+        source,
+        &modules,
+        &decl,
+        &dep,
+        &accessor,
+    );
+    let screen = record
+        .declarations
+        .iter()
+        .find(|d| d.name == "ExampleScreen")
+        .unwrap();
+    let preview = record
+        .declarations
+        .iter()
+        .find(|d| d.name == "ExamplePreview")
+        .unwrap();
+    let utility = record
+        .declarations
+        .iter()
+        .find(|d| d.name == "Utility")
+        .unwrap();
+    assert!(screen.composable && !screen.preview);
+    assert!(preview.composable && preview.preview);
+    assert!(!utility.composable);
+}

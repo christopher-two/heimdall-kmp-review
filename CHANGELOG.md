@@ -2,6 +2,18 @@
 
 ## Sin publicar
 
+- GPUI permite seleccionar un proyecto, ejecutar la auditoría en segundo plano y paginar componentes con comprobación de captura.
+
+- Gemini Decisions puede preparar candidatos de similitud desde una auditoría local y rechaza capturas desactualizadas antes del envío.
+
+- Añadido piloto experimental CLI de Gemini Decisions con vista previa, autorización explícita y sugerencias sin calibrar.
+
+- Añadido catálogo paginado de declaraciones Compose y filtros de componentes en el prototipo GPUI.
+
+- La interfaz permite abrir y recargar informes, y explica cuándo el archivo está vacío o incompleto.
+
+- Añadido prototipo GPUI independiente para visualizar informes de auditoría y módulos.
+
 - Separados los comandos de paquetes y consolidación, y las búsquedas de candidatos por nombre y similitud.
 
 - Separados los módulos de análisis, caché, unidades, progreso y Gradle; la CLI separa argumentos y búsquedas.

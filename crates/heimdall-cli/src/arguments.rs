@@ -9,6 +9,22 @@ pub(crate) struct Cli {
 }
 #[derive(Subcommand)]
 pub(crate) enum Action {
+    DecisionsCandidates {
+        #[arg(long)]
+        module: String,
+        #[arg(long, default_value_t = 3)]
+        limit: usize,
+    },
+    DecisionsPreview {
+        #[arg(long)]
+        input: PathBuf,
+    },
+    DecisionsRun {
+        #[arg(long)]
+        input: PathBuf,
+        #[arg(long)]
+        confirm: String,
+    },
     ReviewPackage {
         #[arg(long)]
         audit: PathBuf,

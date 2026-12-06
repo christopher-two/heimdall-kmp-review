@@ -1,0 +1,13 @@
+[package]
+name = "heimdall-desktop"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+
+[dependencies]
+gpui = "0.2.2"
+serde_json = "1"
+
+[patch.crates-io]
+xattr = { path = "vendor/xattr" }

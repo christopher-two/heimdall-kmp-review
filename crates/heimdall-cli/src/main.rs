@@ -12,6 +12,12 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
     let repo = fs::canonicalize(&cli.repo)?;
     match cli.command {
+        Action::DecisionsCandidates { module, limit } => {
+            let input = audit::prepare_candidates(&repo, &module, limit)?;
+            println!("{}", serde_json::to_string_pretty(&input)?);
+        }
+        Action::DecisionsPreview { input } => decisions_preview(&input)?,
+        Action::DecisionsRun { input, confirm } => decisions_run(&repo, &input, &confirm)?,
         Action::ReviewPackage { audit, module } => review::package(audit, module)?,
         Action::ReviewMerge { result } => review::merge(result)?,
         Action::GradleGraph { offline } => {
@@ -212,5 +218,56 @@ fn main() -> Result<()> {
             );
         }
     }
+    Ok(())
+}
+
+fn decisions_payload(
+    path: &Path,
+) -> Result<(
+    heimdall_core::decisions::DecisionInput,
+    serde_json::Value,
+    String,
+)> {
+    let input: heimdall_core::decisions::DecisionInput = serde_json::from_slice(&fs::read(path)?)?;
+    let payload = heimdall_adapters::decisions::prepare(&input)?;
+    let digest = heimdall_core::content_hash(&serde_json::to_vec(&(&input, &payload))?);
+    Ok((input, payload, digest))
+}
+fn decisions_preview(path: &Path) -> Result<()> {
+    let (input, payload, digest) = decisions_payload(path)?;
+    println!(
+        "{}",
+        serde_json::to_string_pretty(
+            &serde_json::json!({"project":input.project,"snapshot":input.snapshot,"payload_sha256":digest,"payload":payload,"notice":"Vista previa: no se enviaron datos. Revisa todo el contenido antes de autorizarlo."})
+        )?
+    );
+    Ok(())
+}
+fn decisions_run(repo: &Path, path: &Path, confirm: &str) -> Result<()> {
+    let (input, payload, digest) = decisions_payload(path)?;
+    if digest != confirm {
+        bail!("La confirmación no coincide con la carga; revisa la vista previa");
+    }
+    let project = fs::canonicalize(&input.project)?;
+    let allowed = std::env::var_os("HEIMDALL_GEMINI_PROJECT").ok_or_else(|| {
+        anyhow::anyhow!("Activa explícitamente el proyecto mediante HEIMDALL_GEMINI_PROJECT")
+    })?;
+    if project != repo || fs::canonicalize(allowed)? != repo {
+        bail!("El proyecto autorizado no coincide con el seleccionado");
+    }
+    if input.source.as_deref() == Some("local_index") {
+        audit::validate_index_snapshot(repo, &input.snapshot)?;
+    }
+    let key = std::env::var("GEMINI_API_KEY")
+        .map_err(|_| anyhow::anyhow!("GEMINI_API_KEY no está configurada"))?;
+    let started = std::time::Instant::now();
+    let response = heimdall_adapters::decisions::send(&payload, &key)?;
+    let suggestions = heimdall_adapters::decisions::validate_response(&response, &input)?;
+    println!(
+        "{}",
+        serde_json::to_string_pretty(
+            &serde_json::json!({"version":1,"snapshot":input.snapshot,"payload_sha256":digest,"model":"gemini-decision-1","suggestions":suggestions,"usage":response["usage"],"latency_ms":started.elapsed().as_millis(),"notice":"Sugerencias sin calibrar; no prueban infracciones ni bloquean commits."})
+        )?
+    );
     Ok(())
 }

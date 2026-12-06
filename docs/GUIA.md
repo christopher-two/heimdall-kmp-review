@@ -88,3 +88,6 @@ kmp-review review-merge --result /tmp/revision-a.json --result /tmp/revision-b.j
 `review-package` requiere el detalle de un módulo y una auditoría estable. El resultado del revisor es JSON con `version` (1), `snapshot`, `module`, `reviewer`, `reviewed_files` (rutas), `findings` y `limitations`. Cada hallazgo tiene `id`, `title`, `path`, `line` (mayor que cero), `evidence` y `severity`. `review-merge` rechaza capturas distintas y conserva las revisiones sin fusionar ni validar sus afirmaciones. No ejecuta agentes ni registra su progreso automáticamente. El contenido de los paquetes puede tener truncamientos: consulta los offsets del informe.
 
 El análisis estático informa declaraciones literales `includeBuild` con archivo y línea. Identificar un build incluido no implica resolver los plugins ni dependencias que aporta.
+
+
+El informe incluye `components_total`, `components` y `components_next_offset`: declaraciones identificadas mediante `@Composable`. La clasificación `screen`/`root` se basa en el sufijo del nombre; `preview` en la anotación. Se aplican `--limit` y `--offset`; los aliases de imports y las anotaciones indirectas no se resuelven.

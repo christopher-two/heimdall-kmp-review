@@ -20,3 +20,14 @@ Cada cambio debe describir su alcance, verificación y limitaciones en `docs/` y
 - [ ] Implementar contratos JSON versionados, perfiles, coordinación y medición definidos en el plan.
 
 - [~] Protocolo externo v1: paquetes y consolidación básica implementados; faltan asignaciones, deduplicación y validación cruzada de evidencia.
+
+## Interfaz de escritorio
+
+- [~] Prototipo GPUI: visualiza métricas y módulos de un informe JSON.
+- [ ] Gestión de proyectos y memorias, selección y ejecución de agentes externos.
+- [ ] Catálogos de pantallas y componentes y grafo de inyección de dependencias sustentados por datos del analizador.
+- [ ] Revisar accesibilidad, ventanas pequeñas y rendimiento en proyectos grandes.
+
+## Gemini Decisions
+
+- [~] Contratos, vista previa y transporte explícito de piloto; extracción limitada de pares desde índice incorporada; faltan interfaz gráfica, control de coste, caché y evaluación.

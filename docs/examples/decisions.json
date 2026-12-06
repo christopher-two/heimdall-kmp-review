@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "project": "/ruta/absoluta/al/proyecto",
+  "snapshot": "identificador-del-snapshot",
+  "candidates": [
+    {
+      "id": "pair_1",
+      "category": "duplicate",
+      "context": "Dos funciones sintéticas: GreetingCard(name) y WelcomeCard(name), ambas muestran un saludo."
+    }
+  ]
+}

@@ -23,7 +23,21 @@ fn collect_declarations(node: tree_sitter::Node<'_>, bytes: &[u8], out: &mut Vec
                 .chars()
                 .take(220)
                 .collect();
+            let declaration_text = node.utf8_text(bytes).unwrap_or("");
+            let prefix = declaration_text.split("fun ").next().unwrap_or("");
+            let annotations = prefix
+                .split(|c: char| !(c.is_alphanumeric() || c == '_' || c == '.'))
+                .collect::<Vec<_>>();
+            let composable = kind == "fun"
+                && annotations
+                    .iter()
+                    .any(|a| *a == "Composable" || a.ends_with(".Composable"));
+            let preview = annotations
+                .iter()
+                .any(|a| *a == "Preview" || a.ends_with(".Preview"));
             out.push(Declaration {
+                composable,
+                preview,
                 line: node.start_position().row + 1,
                 kind: kind.into(),
                 name: name.utf8_text(bytes).unwrap_or("").to_owned(),
