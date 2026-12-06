@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- La exclusión de parejas expect/actual en candidatos de nombre igual se limita a casos convencionales inferidos; la versión de captura pasa a 17.
+
 - La preparación de métricas puede verificar preguntas y árbol Git contra ambas condiciones del benchmark.
 
 - Registrado un control experimental con auditoría añadida, incluyendo métricas pareadas y casos pendientes.

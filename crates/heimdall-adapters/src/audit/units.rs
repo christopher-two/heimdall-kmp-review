@@ -196,10 +196,7 @@ fn same_name_candidates(
                 for (other, od) in matches {
                     if f.path != other.path
                         && d.kind == od.kind
-                        && !(d.signature.contains("expect ")
-                            || d.signature.contains("actual ")
-                            || od.signature.contains("expect ")
-                            || od.signature.contains("actual "))
+                        && !conventional_expect_actual_pair(f, d, other, od)
                         && seen.insert(pair_key(&f.path, d.line, &other.path, od.line))
                     {
                         candidates.push(serde_json::json!({"name":d.name,"path":f.path,"line":d.line,"other_path":other.path,"other_line":od.line,"match_reason":"same_name_and_declaration_kind","limitation":"La coincidencia de nombre no demuestra responsabilidad compartida."}));
@@ -209,6 +206,28 @@ fn same_name_candidates(
         }
     }
     candidates
+}
+
+fn conventional_expect_actual_pair(
+    a: &Record,
+    x: &Declaration,
+    b: &Record,
+    y: &Declaration,
+) -> bool {
+    if a.module != b.module || a.package.is_none() || a.package != b.package {
+        return false;
+    }
+    let (expect_file, actual_file) = match (x.multiplatform.as_deref(), y.multiplatform.as_deref())
+    {
+        (Some("expect"), Some("actual")) => (a, b),
+        (Some("actual"), Some("expect")) => (b, a),
+        _ => return false,
+    };
+    expect_file.source_set.as_deref() == Some("commonMain")
+        && actual_file
+            .source_set
+            .as_deref()
+            .is_some_and(|set| set.ends_with("Main") && set != "commonMain")
 }
 fn similar_candidates(
     files: &[&Record],
