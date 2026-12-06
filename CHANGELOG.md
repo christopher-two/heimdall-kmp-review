@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Registrado un ensayo exploratorio del corpus ampliado con selección de auditoría y respuestas pendientes.
+
 - Añadido adaptador experimental que descubre módulos de auditoría en lugar de fijar sus nombres.
 
 - Añadida comprobación del corpus ampliado para candidatos entre módulos, variantes editables y usos sintácticos directos.

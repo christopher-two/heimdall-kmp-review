@@ -21,3 +21,5 @@ Un [ensayo de selección limitada](../benchmarks/results/2026-12-06-tool-choice-
 El [ensayo de selección con modelo 1,5B](../benchmarks/results/2026-12-06-tool-choice-1.5b.md) conserva respuestas desconocidas y documenta que el revisor no llamó la herramienta.
 
 El [corpus ampliado](../benchmarks/controlled_extended/README.md) agrega cuatro casos entre módulos sin alterar los ensayos históricos; sus etiquetas siguen pendientes de revisión independiente.
+
+El [ensayo ampliado](../benchmarks/results/2026-12-06-discovery-extended.md) registra diez preguntas y muestra que el revisor no consultó `audit`; no permite atribuir cambios a Heimdall.
