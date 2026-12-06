@@ -13,3 +13,5 @@ Se documentó una [primera comparación exploratoria](../benchmarks/results/2026
 La [evaluación aislada](../benchmarks/controlled/README.md) incluye un ejecutor Rust con contenedores sin red, corpus separado y referencias no montadas. Se verificó con un revisor simulado; sigue pendiente una ejecución con modelo local y la validación independiente de etiquetas.
 
 Se realizó un [ensayo local exploratorio con modelo pequeño](../benchmarks/results/2026-12-06-local-model-run.md); el adaptador no es un agente autónomo y las etiquetas no están validadas.
+
+Un [segundo ensayo exploratorio](../benchmarks/results/2026-12-06-compact-model-run.md) usa informes compactos y un contexto limitado; no demuestra causalidad ni sustituye la evaluación con un agente autónomo.

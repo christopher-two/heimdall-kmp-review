@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Registrado un segundo ensayo local con informes compactos y contexto acotado, manteniendo explícitas sus limitaciones.
+
 - Documentado un ensayo exploratorio local con modelo pequeño, incluyendo resultados y límites metodológicos.
 
 - Verificada la recuperación de candidatos staged situados después de los primeros cien resultados.
