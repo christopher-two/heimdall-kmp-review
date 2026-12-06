@@ -23,13 +23,15 @@ use std::{
 };
 use units::build_units;
 
-const VERSION: u32 = 8;
+const VERSION: u32 = 10;
 #[derive(Serialize, Deserialize, Clone)]
 struct Declaration {
     line: usize,
     name: String,
     kind: String,
     signature: String,
+    header: String,
+    visibility: Option<String>,
     fingerprint: Vec<String>,
     composable: bool,
     preview: bool,
@@ -41,12 +43,18 @@ struct Signal {
     evidence: String,
 }
 #[derive(Serialize, Deserialize, Clone)]
+struct Call {
+    name: String,
+    line: usize,
+}
+#[derive(Serialize, Deserialize, Clone)]
 struct Record {
     path: String,
     hash: String,
     module: String,
     source_set: Option<String>,
     declarations: Vec<Declaration>,
+    calls: Vec<Call>,
     imports: Vec<String>,
     dependencies: Vec<String>,
     signals: Vec<Signal>,
@@ -269,7 +277,18 @@ pub fn run(
             })
         })
         .collect();
-    let components:Vec<_> = records.iter().filter(|r|module_filter.is_none_or(|m|r.module==m)).flat_map(|r|r.declarations.iter().filter(|d| d.composable).map(|d| serde_json::json!({"name":d.name,"path":r.path,"line":d.line,"module":r.module,"source_set":r.source_set,"kind":if d.preview {"preview"} else if d.name.ends_with("Screen") {"screen"} else if d.name.ends_with("Root") {"root"} else {"component"},"classification":"naming_convention"}))).collect();
+    let mut calls_by_name: HashMap<&str, Vec<serde_json::Value>> = HashMap::new();
+    for record in &records {
+        for call in &record.calls {
+            calls_by_name.entry(&call.name).or_default().push(
+                serde_json::json!({"path":record.path,"line":call.line,"module":record.module}),
+            );
+        }
+    }
+    let components:Vec<_> = records.iter().filter(|r|module_filter.is_none_or(|m|r.module==m)).flat_map(|r|r.declarations.iter().filter(|d| d.composable).map(|d| {
+        let calls=calls_by_name.get(d.name.as_str());
+        serde_json::json!({"name":d.name,"path":r.path,"line":d.line,"header":d.header,"visibility":d.visibility,"module":r.module,"source_set":r.source_set,"kind":if d.preview {"preview"} else if d.name.ends_with("Screen") {"screen"} else if d.name.ends_with("Root") {"root"} else {"component"},"classification":"naming_convention","usage_matches_total":calls.map_or(0,|v|v.len()),"usage_matches":calls.map(|v|v.iter().take(10).collect::<Vec<_>>()).unwrap_or_default(),"usage_kind":"syntactic_name_match"})
+    })).collect();
     let (project_units_total, units) = build_units(
         &records,
         &rules,

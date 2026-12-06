@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- El catálogo muestra coincidencias de llamadas directas por nombre, con ubicaciones y límites explícitos.
+
+- El catálogo Compose incluye firma sintáctica y visibilidad declarada; GPUI muestra una ficha al seleccionar un componente.
+
 - GPUI permite seleccionar un proyecto, ejecutar la auditoría en segundo plano y paginar componentes con comprobación de captura.
 
 - Gemini Decisions puede preparar candidatos de similitud desde una auditoría local y rechaza capturas desactualizadas antes del envío.

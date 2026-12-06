@@ -91,3 +91,7 @@ El análisis estático informa declaraciones literales `includeBuild` con archiv
 
 
 El informe incluye `components_total`, `components` y `components_next_offset`: declaraciones identificadas mediante `@Composable`. La clasificación `screen`/`root` se basa en el sufijo del nombre; `preview` en la anotación. Se aplican `--limit` y `--offset`; los aliases de imports y las anotaciones indirectas no se resuelven.
+
+El catálogo incluye `header` (firma sintáctica truncada) y `visibility` (modificador explícito, o null si no se identificó). No interpreta el alcance efectivo ni resuelve aliases.
+
+`usage_matches` contiene hasta diez llamadas directas cuyo nombre coincide; `usage_matches_total` cuenta las coincidencias indexadas. No se resuelven símbolos, aliases ni llamadas con receptor; cero coincidencias no prueba ausencia de uso.

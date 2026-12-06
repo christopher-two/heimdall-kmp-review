@@ -14,6 +14,7 @@ struct Dashboard {
     error: Option<String>,
     page: usize,
     component_filter: usize,
+    selected_component: Option<Value>,
     report_path: Option<PathBuf>,
     project: Option<PathBuf>,
     auditing: bool,
@@ -23,6 +24,7 @@ impl Dashboard {
     fn load(&mut self, path: PathBuf) {
         self.project = None;
         self.component_offset = 0;
+        self.selected_component = None;
         self.report_path = Some(path.clone());
         match read_report(&path) {
             Ok(report) => {
@@ -75,6 +77,7 @@ impl Dashboard {
                     let _ = this.update(cx, |view, cx| {
                         view.project = Some(path);
                         view.component_offset = 0;
+                        view.selected_component = None;
                         view.report = None;
                         view.report_path = None;
                         view.error = None;
@@ -141,6 +144,7 @@ impl Dashboard {
                         view.report = Some(report);
                         view.report_path = None;
                         view.component_offset = offset;
+                        view.selected_component = None;
                         if offset == 0 {
                             view.page = 0;
                         }
@@ -377,8 +381,11 @@ impl Render for Dashboard {
                     );
                 }
                 content = content.child(filters);
+                if let Some(item) = &self.selected_component {
+                    content = content.child(component_detail(item));
+                }
                 let mut shown = 0;
-                for item in &components {
+                for (index, item) in components.iter().enumerate() {
                     let kind = item["kind"].as_str().unwrap_or("component");
                     if self.component_filter != 0
                         && kind
@@ -398,9 +405,18 @@ impl Render for Dashboard {
                     let module = item["module"].as_str().unwrap_or("");
                     content = content.child(
                         div()
+                            .id(("component", index))
                             .p_3()
                             .rounded_md()
+                            .cursor_pointer()
                             .bg(rgb(0x1b1f30))
+                            .on_click(cx.listener({
+                                let selected = item.clone();
+                                move |this, _, _, cx| {
+                                    this.selected_component = Some(selected.clone());
+                                    cx.notify();
+                                }
+                            }))
                             .child(Self::label(format!("{}  ·  {}", name, kind), 0xe8e3fa))
                             .child(
                                 Self::label(format!("{}  ·  {}:{}", module, path, line), 0x929bb4)
@@ -539,6 +555,50 @@ impl Render for Dashboard {
             )
     }
 }
+fn component_detail(item: &Value) -> gpui::Div {
+    let title = item["name"].as_str().unwrap_or("Componente");
+    let header = item["header"]
+        .as_str()
+        .unwrap_or("Firma no disponible; genera un informe nuevo.");
+    let visibility = item["visibility"].as_str().unwrap_or("No explícita");
+    let source_set = item["source_set"].as_str().unwrap_or("No identificado");
+    let mut detail = div()
+        .p_4()
+        .rounded_md()
+        .bg(rgb(0x252a3d))
+        .child(Dashboard::label(format!("Detalle · {title}"), 0xe8e3fa).text_lg())
+        .child(
+            Dashboard::label(
+                format!("Visibilidad declarada: {visibility} · Source set: {source_set}"),
+                0xaeb8d0,
+            )
+            .text_sm(),
+        )
+        .child(Dashboard::label(header.to_owned(), 0xe8e3fa).text_sm());
+    if let Some(total) = item["usage_matches_total"].as_u64() {
+        detail = detail.child(
+            Dashboard::label(
+                format!("{total} llamadas directas con el mismo nombre · hasta 10 mostradas"),
+                0xaeb8d0,
+            )
+            .text_sm(),
+        );
+        if let Some(uses) = item["usage_matches"].as_array() {
+            for usage in uses {
+                let path = usage["path"].as_str().unwrap_or("?");
+                let line = usage["line"].as_u64().unwrap_or(0);
+                detail =
+                    detail.child(Dashboard::label(format!("{path}:{line}"), 0xe8e3fa).text_sm());
+            }
+        }
+        detail=detail.child(Dashboard::label("Coincidencias sintácticas: pueden referirse a otro símbolo y omitir aliases o llamadas con receptor.",0x9ba3be).text_sm());
+    } else {
+        detail = detail.child(
+            Dashboard::label("Usos no disponibles; genera un informe nuevo.", 0x9ba3be).text_sm(),
+        );
+    }
+    detail
+}
 fn read_report(path: &Path) -> Result<Value, String> {
     let contents =
         fs::read_to_string(path).map_err(|error| format!("No se pudo leer el informe: {error}"))?;
@@ -574,6 +634,7 @@ fn main() {
                     error,
                     page: 0,
                     component_filter: 0,
+                    selected_component: None,
                     report_path: arg,
                     project: None,
                     auditing: false,

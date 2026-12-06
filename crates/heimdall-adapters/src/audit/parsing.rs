@@ -35,7 +35,24 @@ fn collect_declarations(node: tree_sitter::Node<'_>, bytes: &[u8], out: &mut Vec
             let preview = annotations
                 .iter()
                 .any(|a| *a == "Preview" || a.ends_with(".Preview"));
+            let mut body_cursor = node.walk();
+            let end = node
+                .named_children(&mut body_cursor)
+                .find(|n| n.kind() == "function_body")
+                .map(|n| n.start_byte())
+                .unwrap_or(node.end_byte());
+            let header = String::from_utf8_lossy(&bytes[node.start_byte()..end])
+                .trim()
+                .chars()
+                .take(1200)
+                .collect::<String>();
+            let visibility = annotations
+                .iter()
+                .find(|token| matches!(**token, "private" | "internal" | "protected" | "public"))
+                .map(|s| (*s).to_owned());
             out.push(Declaration {
+                header,
+                visibility,
                 composable,
                 preview,
                 line: node.start_position().row + 1,
@@ -49,6 +66,26 @@ fn collect_declarations(node: tree_sitter::Node<'_>, bytes: &[u8], out: &mut Vec
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
         collect_declarations(child, bytes, out);
+    }
+}
+fn collect_calls(node: tree_sitter::Node<'_>, bytes: &[u8], out: &mut Vec<Call>) {
+    if node.kind() == "call_expression" {
+        let mut cursor = node.walk();
+        if let Some(callee) = node.named_children(&mut cursor).next() {
+            // Solo llamadas directas: los receptores y aliases requieren resolución semántica.
+            if callee.kind() == "simple_identifier" {
+                if let Ok(name) = callee.utf8_text(bytes) {
+                    out.push(Call {
+                        name: name.to_owned(),
+                        line: callee.start_position().row + 1,
+                    });
+                }
+            }
+        };
+    }
+    let mut cursor = node.walk();
+    for child in node.named_children(&mut cursor) {
+        collect_calls(child, bytes, out);
     }
 }
 pub(super) fn parse(
@@ -71,6 +108,7 @@ pub(super) fn parse(
         .find(|p| p.ends_with("Main") || p.ends_with("Test"))
         .map(str::to_owned);
     let mut declarations = Vec::new();
+    let mut calls = Vec::new();
     let mut imports = Vec::new();
     let mut dependencies = Vec::new();
     let mut signals = Vec::new();
@@ -88,6 +126,7 @@ pub(super) fn parse(
         } else if let Some(tree) = parser.parse(bytes, None) {
             if path.ends_with(".kt") {
                 collect_declarations(tree.root_node(), bytes, &mut declarations);
+                collect_calls(tree.root_node(), bytes, &mut calls);
             }
             if tree.root_node().has_error() {
                 signals.push(Signal{line:1,kind:"parser_sintaxis_incompleta".into(),evidence:"El parser no pudo interpretar todo el archivo; no implica que Kotlin sea inválido".into()});
@@ -196,6 +235,7 @@ pub(super) fn parse(
         module,
         source_set,
         declarations,
+        calls,
         imports,
         dependencies,
         signals,

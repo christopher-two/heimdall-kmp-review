@@ -18,3 +18,7 @@ La aplicación permite abrir otro informe desde el botón **Abrir informe** y vo
 La vista **Componentes** muestra la página `components` del informe; admite filtros sobre esa página. Genera el informe con `--limit 100` y usa `--offset` para obtener páginas adicionales. La clasificación Screen/Root se basa en el nombre; previews se detectan por anotación. No se resuelven aliases de anotaciones ni se confirma reutilización o duplicación.
 
 La aplicación permite seleccionar un proyecto y lanzar la auditoría en segundo plano. Compila antes la CLI con `cargo build -p kmp-review`; también puedes indicar otro ejecutable con `HEIMDALL_CLI`. Las páginas del catálogo se solicitan desde la UI y se descartan si cambia la captura. La selección no persiste aún y la búsqueda global y cancelación siguen pendientes.
+
+Al seleccionar un componente se muestra su firma sintáctica, visibilidad declarada y source set. Los usos y la resolución semántica siguen pendientes; genera un informe nuevo para ver los campos añadidos.
+
+Las fichas incluyen hasta diez llamadas directas con el mismo nombre. Son coincidencias sintácticas: pueden apuntar a otro símbolo o no incluir aliases y llamadas con receptor. Un informe antiguo no incluye estos datos.
