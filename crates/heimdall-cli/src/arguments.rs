@@ -30,6 +30,8 @@ pub(crate) enum Action {
         heimdall: PathBuf,
         #[arg(long, default_value = "heimdall-eval:local")]
         image: String,
+        #[arg(long, default_value_t = 1024, value_parser = clap::value_parser!(u32).range(256..=65536))]
+        memory_mib: u32,
     },
     BenchmarkPrepareEvaluation {
         #[arg(long)]

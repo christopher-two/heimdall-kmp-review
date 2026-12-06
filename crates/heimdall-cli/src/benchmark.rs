@@ -49,6 +49,7 @@ fn detector_audit(
     heimdall: &Path,
     image: &str,
     module: Option<&str>,
+    memory: &str,
 ) -> Result<Value> {
     let mut command = Command::new("docker");
     command
@@ -63,7 +64,7 @@ fn detector_audit(
             "--security-opt",
             "no-new-privileges",
             "--memory",
-            "1g",
+            memory,
             "--cpus",
             "1",
             "--pids-limit",
@@ -103,15 +104,15 @@ fn detector_audit(
     }
     Ok(serde_json::from_slice(&output.stdout)?)
 }
-fn detector(project: &Path, heimdall: &Path, image: &str) -> Result<Value> {
-    let report = detector_audit(project, heimdall, image, None)?;
+fn detector(project: &Path, heimdall: &Path, image: &str, memory: &str) -> Result<Value> {
+    let report = detector_audit(project, heimdall, image, None, memory)?;
     let mut details = Vec::new();
     for unit in report["units"]
         .as_array()
         .context("Auditoría sin unidades")?
     {
         let module = unit["module"].as_str().context("Unidad sin módulo")?;
-        let detail = detector_audit(project, heimdall, image, Some(module))?;
+        let detail = detector_audit(project, heimdall, image, Some(module), memory)?;
         if detail["snapshot_sha256"] != report["snapshot_sha256"] {
             bail!("Las capturas del detector no coinciden");
         }
@@ -128,6 +129,7 @@ fn exercise(
     image: &str,
     enabled: bool,
     expected: &BTreeSet<String>,
+    memory: &str,
 ) -> Result<Value> {
     let temp = tempfile::tempdir()?;
     let project = temp.path().join("project");
@@ -156,7 +158,7 @@ fn exercise(
         "--security-opt",
         "no-new-privileges",
         "--memory",
-        "1g",
+        memory,
         "--cpus",
         "1",
         "--pids-limit",
@@ -227,7 +229,7 @@ fn exercise(
             .and_then(|n| n.parse::<u64>().ok())
     });
     let detection = if enabled {
-        Some(detector(&project, heimdall, image)?)
+        Some(detector(&project, heimdall, image, memory)?)
     } else {
         None
     };
@@ -235,7 +237,13 @@ fn exercise(
         json!({"answers":answers,"project_tree":tree,"detector":detection,"elapsed_ms_including_docker":elapsed_ms,"max_rss_kib_reported_by_time":max_rss_kib,"usage_reported_by_reviewer":response.get("usage"),"exit_status":out.status.code()}),
     )
 }
-pub(crate) fn run(dataset: &Path, reviewer: &Path, heimdall: &Path, image: &str) -> Result<()> {
+pub(crate) fn run(
+    dataset: &Path,
+    reviewer: &Path,
+    heimdall: &Path,
+    image: &str,
+    memory_mib: u32,
+) -> Result<()> {
     let dataset = fs::canonicalize(dataset)?;
     let reviewer = fs::canonicalize(reviewer)?;
     let heimdall = fs::canonicalize(heimdall)?;
@@ -262,8 +270,9 @@ pub(crate) fn run(dataset: &Path, reviewer: &Path, heimdall: &Path, image: &str)
     if ids.is_empty() {
         bail!("El benchmark necesita tareas");
     }
-    let baseline = exercise(&dataset, &reviewer, &heimdall, image, false, &ids)?;
-    let assisted = exercise(&dataset, &reviewer, &heimdall, image, true, &ids)?;
+    let memory = format!("{memory_mib}m");
+    let baseline = exercise(&dataset, &reviewer, &heimdall, image, false, &ids, &memory)?;
+    let assisted = exercise(&dataset, &reviewer, &heimdall, image, true, &ids, &memory)?;
     if baseline["project_tree"] != assisted["project_tree"] {
         bail!("Los corpus de las condiciones no coinciden");
     }
@@ -276,7 +285,7 @@ pub(crate) fn run(dataset: &Path, reviewer: &Path, heimdall: &Path, image: &str)
     println!(
         "{}",
         serde_json::to_string_pretty(
-            &json!({"version":1,"baseline":baseline,"heimdall":assisted,"image":image,"image_id":String::from_utf8(image_info.stdout)?.trim(),"tasks_sha256":heimdall_core::content_hash(&task_bytes),"reviewer_sha256":heimdall_core::content_hash(&fs::read(reviewer.join("review"))?),"heimdall_sha256":heimdall_core::content_hash(&fs::read(heimdall)?),"limitations":["Red desactivada; el revisor debe incluir un modelo local o ser autónomo.","Solo se identifica el ejecutable del revisor; otros archivos de su paquete no están incluidos en esa huella.","La memoria máxima es informada por time para el proceso y puede no incluir todos los procesos descendientes.","Los resultados, tokens y costes comunicados por el revisor son declarados.","Las referencias no se montaron; este comando no calcula precisión."]})
+            &json!({"version":1,"baseline":baseline,"heimdall":assisted,"image":image,"image_id":String::from_utf8(image_info.stdout)?.trim(),"memory_limit_mib":memory_mib,"tasks_sha256":heimdall_core::content_hash(&task_bytes),"reviewer_sha256":heimdall_core::content_hash(&fs::read(reviewer.join("review"))?),"heimdall_sha256":heimdall_core::content_hash(&fs::read(heimdall)?),"limitations":["Red desactivada; el revisor debe incluir un modelo local o ser autónomo.","Solo se identifica el ejecutable del revisor; otros archivos de su paquete no están incluidos en esa huella.","La memoria máxima es informada por time para el proceso y puede no incluir todos los procesos descendientes.","Los resultados, tokens y costes comunicados por el revisor son declarados.","Las referencias no se montaron; este comando no calcula precisión."]})
         )?
     );
     Ok(())

@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- La evaluación aislada admite un límite de memoria configurable y lo registra en sus resultados.
+
 - La revisión staged calcula candidatos una vez por módulo antes de filtrar y priorizar, sin reconstruirlos por página.
 
 - Las capturas de commit y staging leen blobs mediante un proceso Git por lote, con comprobación de integridad del protocolo.

@@ -26,7 +26,8 @@ fn main() -> Result<()> {
             reviewer_dir,
             heimdall,
             image,
-        } => benchmark::run(&dataset, &reviewer_dir, &heimdall, &image)?,
+            memory_mib,
+        } => benchmark::run(&dataset, &reviewer_dir, &heimdall, &image, memory_mib)?,
         Action::BenchmarkPrepareEvaluation { run, reference } => {
             benchmark::prepare_evaluation(&run, &reference)?
         }

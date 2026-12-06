@@ -112,3 +112,25 @@ fn independent_review_comparison_reports_disagreement_and_requires_evidence() {
     .unwrap();
     assert!(!invoke().status.success());
 }
+
+#[test]
+fn benchmark_memory_limit_rejects_values_outside_supported_range() {
+    for amount in ["255", "65537"] {
+        let output = Command::new(env!("CARGO_BIN_EXE_kmp-review"))
+            .args([
+                "benchmark-run",
+                "--dataset",
+                ".",
+                "--reviewer-dir",
+                ".",
+                "--heimdall",
+                ".",
+                "--memory-mib",
+                amount,
+            ])
+            .output()
+            .unwrap();
+        assert!(!output.status.success());
+        assert!(String::from_utf8_lossy(&output.stderr).contains("memory-mib"));
+    }
+}
