@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Los candidatos Compose pequeños combinan estructura sintáctica y líneas del cuerpo; la versión de captura pasa a 14.
+
 - Añadido ejecutor Rust de evaluación en contenedores sin red y corpus KMP sintético con etiquetas independientes aún pendientes.
 
 - Indexados source sets convencionales, relaciones expect/actual inferidas y serialización observada en domain; la versión de captura pasa a 13.

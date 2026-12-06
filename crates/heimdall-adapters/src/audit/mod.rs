@@ -29,7 +29,7 @@ use std::{
 };
 use units::build_units;
 
-const VERSION: u32 = 13;
+const VERSION: u32 = 14;
 #[derive(Serialize, Deserialize, Clone)]
 struct Declaration {
     line: usize,
@@ -39,6 +39,7 @@ struct Declaration {
     header: String,
     visibility: Option<String>,
     fingerprint: Vec<String>,
+    body_structure: Option<String>,
     composable: bool,
     preview: bool,
     multiplatform: Option<String>,

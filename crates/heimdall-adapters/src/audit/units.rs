@@ -195,12 +195,16 @@ fn similar_candidates(
                 let min = d.fingerprint.len().min(od.fingerprint.len());
                 let small_composable = d.composable && od.composable && min < 5;
                 let matches = if small_composable {
-                    count >= 2 && count == min && d.fingerprint.len() == od.fingerprint.len()
+                    count >= 2
+                        && count == min
+                        && d.fingerprint.len() == od.fingerprint.len()
+                        && d.body_structure.is_some()
+                        && d.body_structure == od.body_structure
                 } else {
                     count >= 5 && count * 100 >= min * 55
                 };
                 if matches && seen.insert(pair_key(&f.path, d.line, &other.path, od.line)) {
-                    similar.push(serde_json::json!({"path":f.path,"line":d.line,"name":d.name,"other_path":other.path,"other_line":od.line,"other_name":od.name,"shared_lines":count,"smaller_fingerprint_lines":min,"match_reason":if small_composable {"equal_small_composable_fingerprint"} else {"shared_lexical_lines"},"different_fingerprint_lines":d.fingerprint.len()+od.fingerprint.len()-2*count,"limitation":"Similitud léxica; no determina responsabilidad ni equivalencia funcional."}));
+                    similar.push(serde_json::json!({"path":f.path,"line":d.line,"name":d.name,"other_path":other.path,"other_line":od.line,"other_name":od.name,"shared_lines":count,"smaller_fingerprint_lines":min,"match_reason":if small_composable {"equal_small_composable_fingerprint"} else {"shared_lexical_lines"},"same_body_structure":if small_composable {Some(true)} else {None},"different_fingerprint_lines":d.fingerprint.len()+od.fingerprint.len()-2*count,"limitation":"Similitud sintáctica y léxica; no determina responsabilidad ni equivalencia funcional."}));
                 }
             }
         }

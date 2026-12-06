@@ -55,6 +55,7 @@ fn deduplicates_pairs_and_detects_short_compose_bodies() {
         unit["similar_candidates"][0]["different_fingerprint_lines"],
         0
     );
+    assert_eq!(unit["similar_candidates"][0]["same_body_structure"], true);
     assert_eq!(
         unit["similar_candidates"],
         audit()["units"][0]["similar_candidates"]

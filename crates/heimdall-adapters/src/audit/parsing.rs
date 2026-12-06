@@ -1,4 +1,21 @@
 use super::*;
+fn body_structure(node: tree_sitter::Node<'_>) -> Option<String> {
+    fn visit(node: tree_sitter::Node<'_>, depth: usize, parts: &mut Vec<String>) -> bool {
+        if depth > 32 || parts.len() >= 512 {
+            return false;
+        }
+        parts.push(format!("{depth}:{}", node.kind()));
+        let mut cursor = node.walk();
+        for child in node.named_children(&mut cursor) {
+            if !visit(child, depth + 1, parts) {
+                return false;
+            }
+        }
+        true
+    }
+    let mut parts = Vec::new();
+    visit(node, 0, &mut parts).then(|| hash(parts.join("|").as_bytes()))
+}
 fn collect_declarations(node: tree_sitter::Node<'_>, bytes: &[u8], out: &mut Vec<Declaration>) {
     let kind = match node.kind() {
         "class_declaration" => Some("class"),
@@ -36,11 +53,10 @@ fn collect_declarations(node: tree_sitter::Node<'_>, bytes: &[u8], out: &mut Vec
                 .iter()
                 .any(|a| *a == "Preview" || a.ends_with(".Preview"));
             let mut body_cursor = node.walk();
-            let end = node
+            let body = node
                 .named_children(&mut body_cursor)
-                .find(|n| n.kind() == "function_body")
-                .map(|n| n.start_byte())
-                .unwrap_or(node.end_byte());
+                .find(|n| n.kind() == "function_body");
+            let end = body.map(|n| n.start_byte()).unwrap_or(node.end_byte());
             let header = String::from_utf8_lossy(&bytes[node.start_byte()..end])
                 .trim()
                 .chars()
@@ -66,6 +82,7 @@ fn collect_declarations(node: tree_sitter::Node<'_>, bytes: &[u8], out: &mut Vec
                 name: name.utf8_text(bytes).unwrap_or("").to_owned(),
                 signature,
                 fingerprint: Vec::new(),
+                body_structure: body.and_then(body_structure),
             });
         };
     }
