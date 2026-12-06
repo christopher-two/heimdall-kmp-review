@@ -129,49 +129,15 @@ pub fn prepare_staged(repo: &Path, profile: Option<&str>, limit: usize) -> Resul
         .map(|r| r.module.clone())
         .collect();
     for module in modules {
-        let (_, mut result) = build_units(
+        let (_, mut result) = build_units_all(
             &index.records,
             &rules,
             &index.modules,
             &Progress::default(),
-            Some(&module),
-            100,
-            0,
-            &None,
+            &module,
         )?;
         let mut unit = result.remove(0);
         let fields = ["signals", "similar_candidates", "same_name_candidates"];
-        let max_total = [
-            "signals_total",
-            "similar_candidates_total",
-            "same_name_candidates_total",
-        ]
-        .iter()
-        .filter_map(|key| unit[*key].as_u64())
-        .max()
-        .unwrap_or(0) as usize;
-        let mut offset = 100;
-        while offset < max_total {
-            let (_, mut page) = build_units(
-                &index.records,
-                &rules,
-                &index.modules,
-                &Progress::default(),
-                Some(&module),
-                100,
-                offset,
-                &None,
-            )?;
-            let page = page.remove(0);
-            for field in fields {
-                if let (Some(destination), Some(source)) =
-                    (unit[field].as_array_mut(), page[field].as_array())
-                {
-                    destination.extend(source.iter().cloned());
-                }
-            }
-            offset += 100;
-        }
         for field in fields {
             let mut filtered_total = 0;
             if let Some(items) = unit[field].as_array_mut() {
@@ -201,6 +167,18 @@ pub fn prepare_staged(repo: &Path, profile: Option<&str>, limit: usize) -> Resul
             }
             unit[format!("{field}_changed_total")] = json!(filtered_total);
         }
+        if let Some(relations) = unit["expect_actual"].as_array_mut() {
+            relations.truncate(100);
+        }
+        unit["expect_actual_next_offset"] = if unit["expect_actual_total"]
+            .as_u64()
+            .is_some_and(|n| n > 100)
+        {
+            json!(100)
+        } else {
+            Value::Null
+        };
+        unit["pagination"] = json!({"kind":"filtrado_priorizado","limit":limit.min(100)});
         units.push(unit);
     }
     let mut command = Command::new("git");

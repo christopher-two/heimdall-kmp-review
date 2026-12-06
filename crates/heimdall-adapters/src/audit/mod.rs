@@ -28,7 +28,7 @@ use std::{
     path::Path,
     process::Command,
 };
-use units::build_units;
+use units::{build_units, build_units_all};
 
 const VERSION: u32 = 15;
 #[derive(Serialize, Deserialize, Clone)]

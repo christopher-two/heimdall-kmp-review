@@ -10,6 +10,51 @@ pub(super) fn build_units(
     offset: usize,
     external_graph: &Option<serde_json::Value>,
 ) -> Result<(usize, Vec<serde_json::Value>)> {
+    build_units_impl(
+        records,
+        rules,
+        modules,
+        progress,
+        module_filter,
+        limit,
+        offset,
+        external_graph,
+        false,
+    )
+}
+
+/// Internal full listing for filtering staged candidates before applying the output limit.
+pub(super) fn build_units_all(
+    records: &[Record],
+    rules: &[serde_json::Value],
+    modules: &BTreeSet<String>,
+    progress: &Progress,
+    module: &str,
+) -> Result<(usize, Vec<serde_json::Value>)> {
+    build_units_impl(
+        records,
+        rules,
+        modules,
+        progress,
+        Some(module),
+        100,
+        0,
+        &None,
+        true,
+    )
+}
+
+fn build_units_impl(
+    records: &[Record],
+    rules: &[serde_json::Value],
+    modules: &BTreeSet<String>,
+    progress: &Progress,
+    module_filter: Option<&str>,
+    limit: usize,
+    offset: usize,
+    external_graph: &Option<serde_json::Value>,
+    all: bool,
+) -> Result<(usize, Vec<serde_json::Value>)> {
     let mut groups: BTreeMap<String, Vec<&Record>> = BTreeMap::new();
     for r in records {
         groups.entry(r.module.clone()).or_default().push(r);
@@ -32,7 +77,7 @@ pub(super) fn build_units(
             }
         }
     }
-    let cap = limit.clamp(1, 100);
+    let cap = if all { usize::MAX } else { limit.clamp(1, 100) };
     let mut units = Vec::new();
     for (module, files) in groups {
         if module_filter.is_some_and(|m| m != module) {
