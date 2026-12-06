@@ -38,6 +38,8 @@ pub(crate) enum Action {
     ReviewMerge {
         #[arg(long, required = true)]
         result: Vec<PathBuf>,
+        #[arg(long)]
+        package: Vec<PathBuf>,
     },
     GradleGraph {
         #[arg(long)]

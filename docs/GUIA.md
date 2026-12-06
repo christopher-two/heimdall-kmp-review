@@ -87,6 +87,15 @@ kmp-review review-merge --result /tmp/revision-a.json --result /tmp/revision-b.j
 
 `review-package` requiere el detalle de un módulo y una auditoría estable. El resultado del revisor es JSON con `version` (1), `snapshot`, `module`, `reviewer`, `reviewed_files` (rutas), `findings` y `limitations`. Cada hallazgo tiene `id`, `title`, `path`, `line` (mayor que cero), `evidence` y `severity`. `review-merge` rechaza capturas distintas y conserva las revisiones sin fusionar ni validar sus afirmaciones. No ejecuta agentes ni registra su progreso automáticamente. El contenido de los paquetes puede tener truncamientos: consulta los offsets del informe.
 
+Para contrastar los resultados con el inventario de cada módulo, proporciona todos los paquetes pertinentes al consolidar:
+
+```sh
+kmp-review review-merge --result /tmp/revision-a.json --result /tmp/revision-b.json \
+  --package /tmp/paquete-a.json --package /tmp/paquete-b.json
+```
+
+Se requiere un paquete para cada módulo revisado, con la misma captura; también pueden incluirse paquetes sin revisión para mostrar su trabajo pendiente. Se rechazan archivos declarados o ubicaciones de hallazgos fuera del inventario del módulo, paquetes duplicados y recuentos de inventario incoherentes. La salida `coverage` cuenta rutas únicas declaradas entre revisores y enumera archivos pendientes para cada paquete. Sin `--package`, la cobertura es `null` y se conserva el comportamiento anterior. El inventario y la cobertura proceden de los documentos suministrados: esta comparación no verifica que el agente haya leído los archivos, que exista la línea citada ni que la evidencia demuestre el hallazgo; tampoco verifica la autenticidad del paquete. Los hallazgos cuyo lugar principal esté en otro módulo corresponden al paquete de ese módulo.
+
 El análisis estático informa declaraciones literales `includeBuild` con archivo y línea. Identificar un build incluido no implica resolver los plugins ni dependencias que aporta.
 
 

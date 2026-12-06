@@ -92,3 +92,51 @@ fn decisions_require_matching_preview_before_any_request() {
     ]);
     assert!(!rejected.status.success());
 }
+
+#[test]
+fn merge_checks_package_inventory_and_summarizes_declared_coverage() {
+    let temp = tempfile::tempdir().unwrap();
+    let package = temp.path().join("package.json");
+    let first = temp.path().join("first.json");
+    let second = temp.path().join("second.json");
+    fs::write(&package, serde_json::json!({"version":1,"snapshot":"abc","module":"feature/a","unit":{"module":"feature/a","files":["feature/a/A.kt","feature/a/B.kt","feature/a/C.kt"],"file_count":3}}).to_string()).unwrap();
+    let review = |files: Vec<&str>| {
+        serde_json::json!({"version":1,"snapshot":"abc","module":"feature/a","reviewer":"r","reviewed_files":files,"findings":[],"limitations":[]}).to_string()
+    };
+    fs::write(&first, review(vec!["feature/a/A.kt"])).unwrap();
+    fs::write(&second, review(vec!["feature/a/A.kt", "feature/a/B.kt"])).unwrap();
+    let args = [
+        "review-merge",
+        "--result",
+        first.to_str().unwrap(),
+        "--result",
+        second.to_str().unwrap(),
+        "--package",
+        package.to_str().unwrap(),
+    ];
+    let output = run(&args);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(result["coverage"][0]["reviewed_files_declared"], 2);
+    assert_eq!(
+        result["coverage"][0]["remaining_files"],
+        serde_json::json!(["feature/a/C.kt"])
+    );
+    assert_eq!(result["coverage"][0]["status"], "parcial_declarado");
+    fs::write(&second, review(vec!["otro/ajeno.kt"])).unwrap();
+    assert!(!run(&args).status.success());
+    let mut bad_finding: serde_json::Value = serde_json::from_str(&review(vec![])).unwrap();
+    bad_finding["findings"] = serde_json::json!([{"id":"1","title":"x","path":"otro/A.kt","line":1,"evidence":"x","severity":"high"}]);
+    fs::write(&second, bad_finding.to_string()).unwrap();
+    assert!(!run(&args).status.success());
+    fs::write(&second, review(vec!["feature/a/B.kt"])).unwrap();
+    let mut wrong: serde_json::Value =
+        serde_json::from_slice(&fs::read(&package).unwrap()).unwrap();
+    wrong["snapshot"] = "different".into();
+    fs::write(&package, wrong.to_string()).unwrap();
+    assert!(!run(&args).status.success());
+}

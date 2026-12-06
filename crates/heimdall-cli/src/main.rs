@@ -21,7 +21,7 @@ fn main() -> Result<()> {
         Action::DecisionsPreview { input } => decisions_preview(&input)?,
         Action::DecisionsRun { input, confirm } => decisions_run(&repo, &input, &confirm)?,
         Action::ReviewPackage { audit, module } => review::package(audit, module)?,
-        Action::ReviewMerge { result } => review::merge(result)?,
+        Action::ReviewMerge { result, package } => review::merge(result, package)?,
         Action::GradleGraph { offline } => {
             audit::gradle_graph(&repo, offline)?;
         }

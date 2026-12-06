@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- La consolidación de revisiones puede contrastar paquetes por módulo, rechazar rutas ajenas y calcular cobertura declarada y archivos pendientes.
+
 - La extracción automática para Gemini admite exclusiones por proyecto y rechaza patrones de posibles credenciales; vuelve a comprobar la política antes del envío.
 
 - Añadido comando de evaluación para comparar resultados etiquetados, incluyendo cobertura y casos pareados.

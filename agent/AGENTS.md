@@ -7,3 +7,5 @@ Para cada hallazgo cita una línea modificada, la regla aplicable, evidencia del
 En Jukskani, AGENTS.md indica ejecutar antes de cada revisión `python3 scripts/review/shorten_kotlin_fq.py --check` y `python3 scripts/review/format_kotlin.py --check` desde la raíz. Consulta su alcance y reporta fallos o imposibilidad de ejecutarlos; sus resultados no reemplazan la revisión de arquitectura.
 
 Para auditoría completa usa `audit` para el resumen y `audit --module MODULO` para el detalle. Recupera todas las páginas mediante los offsets correspondientes. El grafo es parcial; examina plugins y configuración Gradle cuando sea necesario. Las similitudes son candidatos y deben comprobarse. Registra solo archivos que hayas revisado, usando `mark-reviewed` con la huella del informe; coordina registros para evitar escrituras simultáneas.
+
+Al consolidar revisiones externas, utiliza `review-package` para generar un paquete detallado por módulo y entrega esos paquetes a `review-merge` con `--package`. Usa los archivos pendientes para repartir el trabajo restante; la cobertura es declarada y no confirma por sí sola la calidad o existencia de la revisión.
