@@ -23,3 +23,5 @@ El [ensayo de selección con modelo 1,5B](../benchmarks/results/2026-12-06-tool-
 El [corpus ampliado](../benchmarks/controlled_extended/README.md) agrega cuatro casos entre módulos sin alterar los ensayos históricos; sus etiquetas siguen pendientes de revisión independiente.
 
 El [ensayo ampliado](../benchmarks/results/2026-12-06-discovery-extended.md) registra diez preguntas y muestra que el revisor no consultó `audit`; no permite atribuir cambios a Heimdall.
+
+El [control con auditoría añadida](../benchmarks/results/2026-12-06-forced-context.md) muestra resultados pareados y diferencias de cobertura; no evalúa selección autónoma ni usa etiquetas verificadas independientemente.

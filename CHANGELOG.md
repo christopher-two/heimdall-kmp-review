@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Registrado un control experimental con auditoría añadida, incluyendo métricas pareadas y casos pendientes.
+
 - Añadido control experimental que entrega resultados de auditoría obligatoriamente al revisor local.
 
 - Registrado un ensayo exploratorio del corpus ampliado con selección de auditoría y respuestas pendientes.

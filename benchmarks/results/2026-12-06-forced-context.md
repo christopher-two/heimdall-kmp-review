@@ -1,0 +1,9 @@
+# Control con auditoría añadida — 6 de diciembre de 2026
+
+Se comparó Qwen2.5-Coder-1.5B-Instruct Q4_K_M en el corpus ampliado, sin red, con una CPU, 3072 MiB y contexto de 4096 tokens. Ambas condiciones recibieron los mismos archivos; en la condición asistida el adaptador `qwen_forced` añadió obligatoriamente informes de auditoría resumidos de los módulos detectados. No hubo selección autónoma de herramientas. El modelo se recargó para cada una de las diez preguntas; se ejecutó primero la condición base.
+
+Con las etiquetas preliminares, la condición base respondió cinco casos (cuatro coincidencias y un desacuerdo) y dejó cinco pendientes. La asistida respondió siete (cinco coincidencias y dos desacuerdos) y dejó tres pendientes. Solo cuatro casos fueron respondidos por ambas: coincidieron entre sí y con la referencia. Al comparar listas de distinta cobertura no debe concluirse que la precisión o el recall general hayan mejorado. La condición asistida pasó el caso 008 de respuesta incorrecta a pendiente, pero respondió incorrectamente los casos 002 y 009 que antes estaban pendientes; respondió correctamente el caso 010 antes pendiente.
+
+Los tiempos con arranque de Docker fueron 182,496 y 383,611 segundos; los máximos RSS comunicados por `time`, 1 962 496 y 1 965 328 KiB. No se midieron tokens ni coste. El contexto más largo, la recarga por pregunta, el orden fijo y una sola repetición impiden atribuir una diferencia general de rendimiento a Heimdall. El resumen puede exceder lo útil para el modelo y no demuestra que este lo haya interpretado correctamente.
+
+Los [resultados](2026-12-06-forced-context.json) y la [entrada de evaluación](2026-12-06-forced-context-evaluation.json) preservan casos pendientes y huellas. Los pesos y el motor corresponden al [ensayo local 1,5B](2026-12-06-tool-choice-1.5b.md). Las etiquetas siguen sin validación independiente y este control no sustituye una evaluación de un agente que elija contexto.
