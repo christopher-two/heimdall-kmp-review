@@ -1,0 +1,6 @@
+[
+  {"id":"duplicate_pair","expected":true,"baseline":null,"heimdall":null},
+  {"id":"legitimate_variant","expected":false,"baseline":null,"heimdall":null},
+  {"id":"domain_wire_dto","expected":true,"baseline":null,"heimdall":null},
+  {"id":"expect_actual_pair","expected":false,"baseline":null,"heimdall":null}
+]

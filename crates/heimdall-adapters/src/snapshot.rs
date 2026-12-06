@@ -159,9 +159,10 @@ pub fn audit_commit(
     cache: Option<&Path>,
     module: Option<&str>,
     offset: usize,
+    filter: &heimdall_core::ComponentFilter,
 ) -> Result<()> {
     let source = GitCommit::open(repo, reference)?;
-    audit_source(source, profile, limit, cache, module, offset)
+    audit_source(source, profile, limit, cache, module, offset, filter)
 }
 pub fn audit_index(
     repo: &Path,
@@ -170,9 +171,10 @@ pub fn audit_index(
     cache: Option<&Path>,
     module: Option<&str>,
     offset: usize,
+    filter: &heimdall_core::ComponentFilter,
 ) -> Result<()> {
     let source = GitCommit::open_index(repo)?;
-    audit_source(source, profile, limit, cache, module, offset)
+    audit_source(source, profile, limit, cache, module, offset, filter)
 }
 fn audit_source(
     source: GitCommit,
@@ -181,6 +183,7 @@ fn audit_source(
     cache: Option<&Path>,
     module: Option<&str>,
     offset: usize,
+    filter: &heimdall_core::ComponentFilter,
 ) -> Result<()> {
     let oid = source
         .identity()
@@ -222,6 +225,7 @@ fn audit_source(
         offset,
         None,
         Some(oid),
+        filter,
     )
 }
 

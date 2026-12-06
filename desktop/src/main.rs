@@ -1,7 +1,12 @@
 mod runner;
+use gpui::Entity;
 use gpui::{
     div, prelude::*, px, rgb, size, App, Application, Bounds, Context, PathPromptOptions, Window,
     WindowBounds, WindowOptions,
+};
+use gpui_component::{
+    input::{InputState, TextInput},
+    Root,
 };
 use serde_json::Value;
 use std::{
@@ -14,6 +19,8 @@ struct Dashboard {
     error: Option<String>,
     page: usize,
     component_filter: usize,
+    search_input: Entity<InputState>,
+    active_query: String,
     selected_component: Option<Value>,
     report_path: Option<PathBuf>,
     project: Option<PathBuf>,
@@ -24,6 +31,7 @@ impl Dashboard {
     fn load(&mut self, path: PathBuf) {
         self.project = None;
         self.component_offset = 0;
+        self.active_query.clear();
         self.selected_component = None;
         self.report_path = Some(path.clone());
         match read_report(&path) {
@@ -77,6 +85,7 @@ impl Dashboard {
                     let _ = this.update(cx, |view, cx| {
                         view.project = Some(path);
                         view.component_offset = 0;
+                        view.active_query.clear();
                         view.selected_component = None;
                         view.report = None;
                         view.report_path = None;
@@ -95,7 +104,7 @@ impl Dashboard {
         })
         .detach();
     }
-    fn run_audit(&mut self, offset: usize, cx: &mut Context<Self>) {
+    fn run_audit(&mut self, offset: usize, stay_in_components: bool, cx: &mut Context<Self>) {
         if self.auditing {
             return;
         }
@@ -104,7 +113,11 @@ impl Dashboard {
             cx.notify();
             return;
         };
-        let prior_snapshot = if offset > 0 {
+        if !stay_in_components {
+            self.component_filter = 0;
+            self.active_query.clear();
+        }
+        let prior_snapshot = if stay_in_components {
             self.report
                 .as_ref()
                 .and_then(|r| r["snapshot_sha256"].as_str())
@@ -116,9 +129,17 @@ impl Dashboard {
         self.error = None;
         cx.notify();
         let task_project = project.clone();
+        let kind = match self.component_filter {
+            1 => Some("component"),
+            2 => Some("screen"),
+            3 => Some("root"),
+            4 => Some("preview"),
+            _ => None,
+        };
+        let query = self.active_query.clone();
         let task = cx
             .background_executor()
-            .spawn(async move { runner::audit(&task_project, offset) });
+            .spawn(async move { runner::audit(&task_project, offset, kind, &query) });
         cx.spawn(async move |this, cx| {
             let result = task.await;
             let _ = this.update(cx, |view, cx| {
@@ -145,11 +166,17 @@ impl Dashboard {
                         view.report_path = None;
                         view.component_offset = offset;
                         view.selected_component = None;
-                        if offset == 0 {
+                        if !stay_in_components {
                             view.page = 0;
                         }
                     }
-                    Err(e) => view.error = Some(e),
+                    Err(e) => {
+                        if stay_in_components {
+                            view.report = None;
+                            view.selected_component = None;
+                        }
+                        view.error = Some(e);
+                    }
                 }
                 cx.notify();
             });
@@ -241,7 +268,7 @@ impl Render for Dashboard {
                             } else {
                                 "Analizar proyecto"
                             })
-                            .on_click(cx.listener(|this, _, _, cx| this.run_audit(0, cx))),
+                            .on_click(cx.listener(|this, _, _, cx| this.run_audit(0, false, cx))),
                     ),
             );
         if let Some(error) = &self.error {
@@ -345,9 +372,31 @@ impl Render for Dashboard {
             let total = report.and_then(|r| r["components_total"].as_u64());
             content = content.child(Self::label("Componentes y pantallas", 0xf4f0ff).text_2xl());
             if let Some(total) = total {
+                content = content.child(div().flex().gap_2().child(div().flex_1().child(TextInput::new(&self.search_input))).child(div().id("search-components").px_4().py_2().rounded_md().bg(rgb(0x6551a4)).cursor_pointer().child("Buscar").on_click(cx.listener(|this,_,_,cx| {
+                    if this.auditing { return; }
+                    if this.project.is_none() { this.error=Some("Selecciona un proyecto para buscar en todo el catálogo.".into()); cx.notify(); return; }
+                    this.active_query=this.search_input.read(cx).value().to_string().trim().to_owned();
+                    this.selected_component=None;
+                    this.run_audit(0,true,cx);
+                }))));
+                if !self.active_query.is_empty() {
+                    content = content.child(
+                        Self::label(format!("Búsqueda activa: {}", self.active_query), 0x9ba3be)
+                            .text_sm(),
+                    );
+                }
+                if self.project.is_none() {
+                    content = content.child(
+                        Self::label(
+                            "Informe importado: el filtro por tipo solo se aplica a esta página.",
+                            0x9ba3be,
+                        )
+                        .text_sm(),
+                    );
+                }
                 content = content.child(Self::label(
                     format!(
-                        "{} de {} declaraciones en esta página · clasificación por nombre",
+                        "{} de {} declaraciones coincidentes · clasificación por nombre",
                         components.len(),
                         total
                     ),
@@ -375,8 +424,16 @@ impl Render for Dashboard {
                             }))
                             .child(label)
                             .on_click(cx.listener(move |this, _, _, cx| {
+                                if this.auditing {
+                                    return;
+                                }
                                 this.component_filter = id;
-                                cx.notify();
+                                this.selected_component = None;
+                                if this.project.is_some() {
+                                    this.run_audit(0, true, cx);
+                                } else {
+                                    cx.notify();
+                                }
                             })),
                     );
                 }
@@ -446,9 +503,9 @@ impl Render for Dashboard {
                                 .bg(rgb(0x30354a))
                                 .cursor_pointer()
                                 .child("Anterior")
-                                .on_click(
-                                    cx.listener(move |this, _, _, cx| this.run_audit(prev, cx)),
-                                ),
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.run_audit(prev, true, cx)
+                                })),
                         );
                     }
                     if let Some(next) = next {
@@ -461,9 +518,9 @@ impl Render for Dashboard {
                                 .bg(rgb(0x30354a))
                                 .cursor_pointer()
                                 .child("Siguiente")
-                                .on_click(
-                                    cx.listener(move |this, _, _, cx| this.run_audit(next, cx)),
-                                ),
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.run_audit(next, true, cx)
+                                })),
                         );
                     }
                     content = content.child(paging);
@@ -623,23 +680,30 @@ fn main() {
     };
     Application::new().run(move |cx: &mut App| {
         let bounds = Bounds::centered(None, size(px(1180.), px(760.)), cx);
+        gpui_component::init(cx);
         cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 ..Default::default()
             },
-            |_, cx| {
-                cx.new(|_| Dashboard {
+            |window, cx| {
+                let search_input = cx.new(|cx| {
+                    InputState::new(window, cx).placeholder("Buscar por nombre, módulo o ruta")
+                });
+                let view = cx.new(|_| Dashboard {
                     report,
                     error,
                     page: 0,
                     component_filter: 0,
+                    search_input,
+                    active_query: String::new(),
                     selected_component: None,
                     report_path: arg,
                     project: None,
                     auditing: false,
                     component_offset: 0,
-                })
+                });
+                cx.new(|cx| Root::new(view.into(), window, cx))
             },
         )
         .expect("No se pudo abrir la ventana");

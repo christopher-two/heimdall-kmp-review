@@ -22,3 +22,5 @@ La aplicación permite seleccionar un proyecto y lanzar la auditoría en segundo
 Al seleccionar un componente se muestra su firma sintáctica, visibilidad declarada y source set. Los usos y la resolución semántica siguen pendientes; genera un informe nuevo para ver los campos añadidos.
 
 Las fichas incluyen hasta diez llamadas directas con el mismo nombre. Son coincidencias sintácticas: pueden apuntar a otro símbolo o no incluir aliases y llamadas con receptor. Un informe antiguo no incluye estos datos.
+
+Cuando se abre un proyecto, los filtros de tipo consultan todo el catálogo antes de paginar. Con informes JSON importados se limita a los componentes incluidos en el archivo. La búsqueda por texto está disponible en la CLI y, para proyectos abiertos, en la interfaz. Escribe un término y pulsa Buscar; un campo vacío restaura el catálogo. Los informes importados no ofrecen búsqueda global.

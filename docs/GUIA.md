@@ -95,3 +95,6 @@ El informe incluye `components_total`, `components` y `components_next_offset`: 
 El catálogo incluye `header` (firma sintáctica truncada) y `visibility` (modificador explícito, o null si no se identificó). No interpreta el alcance efectivo ni resuelve aliases.
 
 `usage_matches` contiene hasta diez llamadas directas cuyo nombre coincide; `usage_matches_total` cuenta las coincidencias indexadas. No se resuelven símbolos, aliases ni llamadas con receptor; cero coincidencias no prueba ausencia de uso.
+
+
+`audit --component-query TEXTO` filtra por nombre, ruta o módulo, y `--component-kind` acepta `component`, `screen`, `root` o `preview`. Los filtros se aplican antes de paginar; no alteran la identidad de la captura. La clasificación continúa siendo heurística.

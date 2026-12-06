@@ -9,6 +9,10 @@ pub(crate) struct Cli {
 }
 #[derive(Subcommand)]
 pub(crate) enum Action {
+    Evaluate {
+        #[arg(long)]
+        input: PathBuf,
+    },
     DecisionsCandidates {
         #[arg(long)]
         module: String,
@@ -64,6 +68,10 @@ pub(crate) enum Action {
         offset: usize,
         #[arg(long)]
         gradle_graph: Option<PathBuf>,
+        #[arg(long)]
+        component_query: Option<String>,
+        #[arg(long, value_parser = ["component", "screen", "root", "preview"])]
+        component_kind: Option<String>,
         #[arg(long, conflicts_with = "gradle_graph")]
         commit: Option<String>,
         #[arg(long, conflicts_with_all = ["commit", "gradle_graph"])]

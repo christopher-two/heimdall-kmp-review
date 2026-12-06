@@ -1,0 +1,7 @@
+# Evaluación del revisor
+
+`kmp-review evaluate --input /ruta/casos.json` calcula precisión, recall sobre casos revisados y matriz de confusión para dos grupos de resultados etiquetados manualmente. El archivo es una lista de casos con identificador único, `expected` (etiqueta de referencia), `baseline` y `heimdall` (decisiones booleanas o `null` si no se revisaron). Un `null` cuenta como pendiente, nunca como negativo.
+
+El resultado incluye métricas de cada grupo y una comparación `paired_*` limitada a los casos revisados por ambos. `precision` o `recall_reviewed` son `null` cuando no existe denominador. Comparar cifras sobre conjuntos distintos puede ser engañoso; usa el grupo pareado y revisa cuántos casos quedaron pendientes. El comando no ejecuta agentes, no verifica etiquetas ni mide tokens, coste o tiempo.
+
+Para una evaluación real, prepara cambios sintéticos y una referencia revisada por personas. Usa el mismo modelo y la misma tarea en dos condiciones: con las herramientas locales de Heimdall y sin ellas. Registra cada decisión y el tiempo, tokens y coste por separado; conserva versiones y captura para repetir el experimento. No extraigas datos privados para compartirlos. El [ejemplo](examples/evaluation.json) es una plantilla sin predicciones y no demuestra precisión.

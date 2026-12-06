@@ -1,4 +1,5 @@
 mod arguments;
+mod evaluation;
 mod review;
 mod search;
 use anyhow::{bail, Result};
@@ -12,6 +13,7 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
     let repo = fs::canonicalize(&cli.repo)?;
     match cli.command {
+        Action::Evaluate { input } => evaluation::run(&input)?,
         Action::DecisionsCandidates { module, limit } => {
             let input = audit::prepare_candidates(&repo, &module, limit)?;
             println!("{}", serde_json::to_string_pretty(&input)?);
@@ -46,9 +48,15 @@ fn main() -> Result<()> {
             module,
             offset,
             gradle_graph,
+            component_query,
+            component_kind,
             commit,
             staged,
         } => {
+            let filter = heimdall_core::ComponentFilter {
+                query: component_query,
+                kind: component_kind,
+            };
             if let Some(reference) = commit {
                 snapshot::audit_commit(
                     &repo,
@@ -58,6 +66,7 @@ fn main() -> Result<()> {
                     cache_dir.as_deref(),
                     module.as_deref(),
                     offset,
+                    &filter,
                 )?;
             } else if staged {
                 snapshot::audit_index(
@@ -67,6 +76,7 @@ fn main() -> Result<()> {
                     cache_dir.as_deref(),
                     module.as_deref(),
                     offset,
+                    &filter,
                 )?;
             } else {
                 audit::run(
@@ -78,6 +88,7 @@ fn main() -> Result<()> {
                     offset,
                     gradle_graph.as_deref(),
                     None,
+                    &filter,
                 )?;
             }
         }

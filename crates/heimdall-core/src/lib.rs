@@ -31,3 +31,11 @@ pub struct Evidence {
 pub mod review;
 
 pub mod decisions;
+
+#[derive(Debug, Clone, Default)]
+pub struct ComponentFilter {
+    pub query: Option<String>,
+    pub kind: Option<String>,
+}
+
+pub mod evaluation;

@@ -2,6 +2,12 @@
 
 ## Sin publicar
 
+- Añadido comando de evaluación para comparar resultados etiquetados, incluyendo cobertura y casos pareados.
+
+- GPUI incluye búsqueda global de componentes por nombre, módulo o ruta para proyectos abiertos.
+
+- Añadidos filtros globales de componentes por nombre/ruta y tipo; GPUI filtra por tipo antes de paginar en proyectos abiertos.
+
 - El catálogo muestra coincidencias de llamadas directas por nombre, con ubicaciones y límites explícitos.
 
 - El catálogo Compose incluye firma sintáctica y visibilidad declarada; GPUI muestra una ficha al seleccionar un componente.
