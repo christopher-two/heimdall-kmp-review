@@ -71,6 +71,14 @@ fn collect_declarations(node: tree_sitter::Node<'_>, bytes: &[u8], out: &mut Vec
                 .split(|c: char| !c.is_alphanumeric() && c != '_')
                 .find(|word| matches!(*word, "expect" | "actual"))
                 .map(str::to_owned);
+            let exact_body = if composable {
+                body.and_then(|body| body.utf8_text(bytes).ok())
+                    .map(str::trim)
+                    .filter(|text| (20..=2048).contains(&text.len()))
+                    .map(|text| format!("body:{}", hash(text.as_bytes())))
+            } else {
+                None
+            };
             out.push(Declaration {
                 header,
                 visibility,
@@ -83,7 +91,7 @@ fn collect_declarations(node: tree_sitter::Node<'_>, bytes: &[u8], out: &mut Vec
                 kind: kind.into(),
                 name: name.utf8_text(bytes).unwrap_or("").to_owned(),
                 signature,
-                fingerprint: Vec::new(),
+                fingerprint: exact_body.into_iter().collect(),
                 body_structure: body.and_then(body_structure),
             });
         };
@@ -245,7 +253,7 @@ pub(super) fn parse(
             .map(|d| d.line.saturating_sub(1))
             .unwrap_or(lines.len())
             .min(start + 100);
-        let mut features = BTreeSet::new();
+        let mut features: BTreeSet<String> = declarations[i].fingerprint.iter().cloned().collect();
         for line in &lines[start.saturating_add(1).min(end)..end] {
             let normalized = line.trim();
             if (if declarations[i].composable {

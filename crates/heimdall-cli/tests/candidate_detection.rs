@@ -61,3 +61,58 @@ fn deduplicates_pairs_and_detects_short_compose_bodies() {
         audit()["units"][0]["similar_candidates"]
     );
 }
+
+#[test]
+fn detects_matching_one_line_compose_body_across_modules() {
+    let repo = tempfile::tempdir().unwrap();
+    assert!(Command::new("git")
+        .args(["init", "-q"])
+        .current_dir(repo.path())
+        .status()
+        .unwrap()
+        .success());
+    for module in ["core/ui", "feature/profile"] {
+        fs::create_dir_all(repo.path().join(module)).unwrap();
+        fs::write(
+            repo.path().join(module).join("build.gradle.kts"),
+            "plugins {}\n",
+        )
+        .unwrap();
+    }
+    fs::write(
+        repo.path().join("core/ui/A.kt"),
+        "@Composable\nfun StatusPill(text: String) {\n    Surface { Text(text) }\n}\n",
+    )
+    .unwrap();
+    fs::write(
+        repo.path().join("feature/profile/B.kt"),
+        "@Composable\nfun ProfileStatus(text: String) {\n    Surface { Text(text) }\n}\n",
+    )
+    .unwrap();
+    fs::write(repo.path().join("feature/profile/C.kt"), "@Composable\nfun StatusEditor(text: String, edit: () -> Unit) {\n    Surface(onClick = edit) { Text(text) }\n}\n").unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_kmp-review"))
+        .arg("--repo")
+        .arg(repo.path())
+        .args(["audit", "--module", "feature/profile", "--limit", "100"])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let candidates = report["units"][0]["similar_candidates"].as_array().unwrap();
+    assert!(candidates
+        .iter()
+        .any(|x| x["name"] == "ProfileStatus" && x["other_name"] == "StatusPill"));
+    let matching = candidates
+        .iter()
+        .find(|x| x["name"] == "ProfileStatus" && x["other_name"] == "StatusPill")
+        .unwrap();
+    assert_eq!(matching["shared_lines"], 1);
+    assert_eq!(matching["matching_exact_body"], true);
+    assert!(!candidates
+        .iter()
+        .any(|x| x["name"] == "StatusEditor" || x["other_name"] == "StatusEditor"));
+}

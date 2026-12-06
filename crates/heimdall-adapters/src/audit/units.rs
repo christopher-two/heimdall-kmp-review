@@ -249,15 +249,33 @@ fn similar_candidates(
                     count >= 5 && count * 100 >= min * 55
                 };
                 if matches && seen.insert(pair_key(&f.path, d.line, &other.path, od.line)) {
-                    similar.push(serde_json::json!({"path":f.path,"line":d.line,"name":d.name,"other_path":other.path,"other_line":od.line,"other_name":od.name,"shared_lines":count,"smaller_fingerprint_lines":min,"match_reason":if small_composable {"equal_small_composable_fingerprint"} else {"shared_lexical_lines"},"same_body_structure":if small_composable {Some(true)} else {None},"different_fingerprint_lines":d.fingerprint.len()+od.fingerprint.len()-2*count,"limitation":"Similitud sintáctica y léxica; no determina responsabilidad ni equivalencia funcional."}));
+                    let exact_body = d.fingerprint.iter().any(|feature| {
+                        feature.starts_with("body:")
+                            && od.fingerprint.contains(feature)
+                            && inverted
+                                .get(feature.as_str())
+                                .is_some_and(|postings| postings.len() <= 40)
+                    });
+                    let d_lines = d
+                        .fingerprint
+                        .iter()
+                        .filter(|feature| !feature.starts_with("body:"))
+                        .count();
+                    let od_lines = od
+                        .fingerprint
+                        .iter()
+                        .filter(|feature| !feature.starts_with("body:"))
+                        .count();
+                    let shared_lines = count - usize::from(exact_body);
+                    similar.push(serde_json::json!({"path":f.path,"line":d.line,"name":d.name,"other_path":other.path,"other_line":od.line,"other_name":od.name,"shared_lines":shared_lines,"shared_features":count,"matching_exact_body":exact_body,"smaller_fingerprint_lines":d_lines.min(od_lines),"match_reason":if small_composable {"equal_small_composable_fingerprint"} else {"shared_lexical_features"},"same_body_structure":if small_composable {Some(true)} else {None},"different_fingerprint_lines":d_lines+od_lines-2*shared_lines,"limitation":"Similitud sintáctica y léxica; no determina responsabilidad ni equivalencia funcional."}));
                 }
             }
         }
     }
     similar.sort_by(|a, b| {
-        b["shared_lines"]
+        b["shared_features"]
             .as_u64()
-            .cmp(&a["shared_lines"].as_u64())
+            .cmp(&a["shared_features"].as_u64())
             .then_with(|| a["path"].as_str().cmp(&b["path"].as_str()))
             .then_with(|| a["other_path"].as_str().cmp(&b["other_path"].as_str()))
             .then_with(|| a["line"].as_u64().cmp(&b["line"].as_u64()))

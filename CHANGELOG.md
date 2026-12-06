@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Composables de una línea con cuerpo exacto y estructura igual pueden aparecer como candidatos entre módulos; la captura pasa a versión 16.
+
 - Añadido corpus sintético ampliado para evaluar reutilización entre módulos, contratos y llamadas directas, con etiquetas pendientes.
 
 - Registrado un ensayo local de selección de herramienta con modelo 1,5B y casos pendientes explícitos.
