@@ -29,7 +29,7 @@ use std::{
 };
 use units::build_units;
 
-const VERSION: u32 = 12;
+const VERSION: u32 = 13;
 #[derive(Serialize, Deserialize, Clone)]
 struct Declaration {
     line: usize,
@@ -41,6 +41,7 @@ struct Declaration {
     fingerprint: Vec<String>,
     composable: bool,
     preview: bool,
+    multiplatform: Option<String>,
 }
 #[derive(Serialize, Deserialize, Clone)]
 struct Signal {
@@ -59,6 +60,7 @@ struct Record {
     hash: String,
     module: String,
     source_set: Option<String>,
+    package: Option<String>,
     declarations: Vec<Declaration>,
     calls: Vec<Call>,
     imports: Vec<String>,

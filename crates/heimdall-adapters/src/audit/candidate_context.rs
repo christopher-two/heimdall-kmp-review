@@ -162,7 +162,7 @@ fn location(
         .iter()
         .find(|declaration| declaration.line == line)
         .map(
-            |d| json!({"name":d.name,"kind":d.kind,"signature":d.header,"visibility":d.visibility}),
+            |d| json!({"name":d.name,"kind":d.kind,"signature":d.header,"visibility":d.visibility,"multiplatform":d.multiplatform}),
         );
     let name = record
         .declarations
@@ -182,6 +182,6 @@ fn location(
         }
     }
     Ok(
-        json!({"path":path,"line":line,"module":record.module,"source_set":record.source_set,"file_sha256":record.hash,"declaration":declaration,"usage_matches_total":if name.is_some() {Some(uses_total)} else {None},"usage_matches":matches.into_iter().take(10).collect::<Vec<_>>(),"usage_kind":"syntactic_name_match","excerpt":excerpt,"truncated":truncated || start > 0 || end < all.len()}),
+        json!({"path":path,"line":line,"module":record.module,"source_set":record.source_set,"package":record.package,"file_sha256":record.hash,"declaration":declaration,"usage_matches_total":if name.is_some() {Some(uses_total)} else {None},"usage_matches":matches.into_iter().take(10).collect::<Vec<_>>(),"usage_kind":"syntactic_name_match","excerpt":excerpt,"truncated":truncated || start > 0 || end < all.len()}),
     )
 }

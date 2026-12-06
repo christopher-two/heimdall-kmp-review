@@ -7,7 +7,8 @@ pub(crate) fn coverage(unit: &Value) -> Value {
     json!({
         "signals": page(unit, "signals", "signals_total", offset, limit),
         "similar_candidates": page(unit, "similar_candidates", "similar_candidates_total", offset, limit),
-        "same_name_candidates": page(unit, "same_name_candidates", "same_name_candidates_total", offset, limit)
+        "same_name_candidates": page(unit, "same_name_candidates", "same_name_candidates_total", offset, limit),
+        "expect_actual": page(unit, "expect_actual", "expect_actual_total", offset, limit)
     })
 }
 

@@ -44,10 +44,15 @@ pub(crate) fn symbols(repo: &Path) -> Result<Vec<Symbol>> {
             .strip_prefix(repo)?
             .to_string_lossy()
             .replace('\\', "/");
-        let source_set = path
-            .split('/')
-            .find(|s| s.ends_with("Main") || s.ends_with("Test"))
-            .map(str::to_owned);
+        let parts: Vec<_> = path.split('/').collect();
+        let source_set = parts
+            .windows(3)
+            .find(|p| {
+                p[0] == "src"
+                    && (p[1].ends_with("Main") || p[1].ends_with("Test"))
+                    && matches!(p[2], "kotlin" | "java")
+            })
+            .map(|p| p[1].to_owned());
         if let Ok(content) = fs::read_to_string(e.path()) {
             for (i, line) in content.lines().enumerate() {
                 let t = line.trim();

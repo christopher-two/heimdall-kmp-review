@@ -2,6 +2,8 @@
 
 ## Sin publicar
 
+- Indexados source sets convencionales, relaciones expect/actual inferidas y serialización observada en domain; la versión de captura pasa a 13.
+
 - Añadidas revisión y consulta de candidatos desde blobs staged, con detección de índice obsoleto y aviso de truncamientos.
 
 - `candidate-context` admite caché personalizada e incluye reglas por ruta y usos sintácticos acotados.

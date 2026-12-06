@@ -72,6 +72,7 @@ pub(super) fn build_units(
             })
             .map(|m| &m["dependencies"]);
         let similar = similar_candidates(&files, &inverted);
+        let multiplatform = multiplatform_relations(&files, records);
         let file_paths: Vec<_> = files.iter().map(|f| &f.path).collect();
         let attestation = progress.modules.get(&module);
         let reviewed = attestation.map(|a| a.files.len()).unwrap_or(0);
@@ -86,9 +87,56 @@ pub(super) fn build_units(
             units.push(serde_json::json!({"module":module,"file_count":files.len(),"signals_total":signals.len(),"same_name_candidates_total":candidates.len(),"similar_candidates_total":similar.len(),"review_status":status,"reviewed_files_declared":reviewed,"reviewer":attestation.map(|a|&a.reviewer)}));
             continue;
         }
-        units.push(serde_json::json!({"module":module,"files":file_paths,"file_count":files.len(),"pagination":{"offset":offset,"limit":cap},"source_sets":files.iter().filter_map(|f|f.source_set.as_ref()).collect::<BTreeSet<_>>(),"dependency_graph_status":"parcial_no_resuelve_plugins_ni_transitivas","declared_project_dependencies":deps,"gradle_evaluated_dependencies":evaluated,"rules":applicable,"signals_total":signals.len(),"signals":signals.iter().skip(offset).take(cap).collect::<Vec<_>>(),"signals_next_offset":if offset.saturating_add(cap)<signals.len(){Some(offset+cap)}else{None},"similar_candidates_total":similar.len(),"similar_candidates":similar.iter().skip(offset).take(cap).collect::<Vec<_>>(),"similar_next_offset":if offset.saturating_add(cap)<similar.len(){Some(offset+cap)}else{None},"same_name_candidates_total":candidates.len(),"same_name_candidates":candidates.iter().skip(offset).take(cap).collect::<Vec<_>>(),"candidates_next_offset":if offset.saturating_add(cap)<candidates.len(){Some(offset+cap)}else{None},"review_status":status,"reviewed_files_declared":reviewed,"reviewer":attestation.map(|a|&a.reviewer)}));
+        units.push(serde_json::json!({"module":module,"files":file_paths,"file_count":files.len(),"pagination":{"offset":offset,"limit":cap},"source_sets":files.iter().filter_map(|f|f.source_set.as_ref()).collect::<BTreeSet<_>>(),"dependency_graph_status":"parcial_no_resuelve_plugins_ni_transitivas","declared_project_dependencies":deps,"gradle_evaluated_dependencies":evaluated,"rules":applicable,"signals_total":signals.len(),"signals":signals.iter().skip(offset).take(cap).collect::<Vec<_>>(),"signals_next_offset":if offset.saturating_add(cap)<signals.len(){Some(offset+cap)}else{None},"similar_candidates_total":similar.len(),"similar_candidates":similar.iter().skip(offset).take(cap).collect::<Vec<_>>(),"similar_next_offset":if offset.saturating_add(cap)<similar.len(){Some(offset+cap)}else{None},"same_name_candidates_total":candidates.len(),"same_name_candidates":candidates.iter().skip(offset).take(cap).collect::<Vec<_>>(),"candidates_next_offset":if offset.saturating_add(cap)<candidates.len(){Some(offset+cap)}else{None},"expect_actual_total":multiplatform.len(),"expect_actual":multiplatform.iter().skip(offset).take(cap).collect::<Vec<_>>(),"expect_actual_next_offset":if offset.saturating_add(cap)<multiplatform.len(){Some(offset+cap)}else{None},"review_status":status,"reviewed_files_declared":reviewed,"reviewer":attestation.map(|a|&a.reviewer)}));
     }
     Ok((project_units_total, units))
+}
+
+fn multiplatform_relations(files: &[&Record], records: &[Record]) -> Vec<serde_json::Value> {
+    let mut pairs = Vec::new();
+    let mut seen = BTreeSet::new();
+    for file in files {
+        for declaration in &file.declarations {
+            let Some(role) = declaration.multiplatform.as_deref() else {
+                continue;
+            };
+            if file.package.is_none() {
+                continue;
+            }
+            for other in records {
+                if other.path == file.path || other.package != file.package {
+                    continue;
+                }
+                for candidate in &other.declarations {
+                    if candidate.name != declaration.name
+                        || candidate.kind != declaration.kind
+                        || candidate.multiplatform.as_deref()
+                            != Some(if role == "expect" { "actual" } else { "expect" })
+                    {
+                        continue;
+                    }
+                    if !seen.insert(pair_key(
+                        &file.path,
+                        declaration.line,
+                        &other.path,
+                        candidate.line,
+                    )) {
+                        continue;
+                    }
+                    pairs.push(serde_json::json!({"name":declaration.name,"kind":declaration.kind,"package":file.package,"path":file.path,"line":declaration.line,"role":role,"source_set":file.source_set,"other_path":other.path,"other_line":candidate.line,"other_role":candidate.multiplatform,"other_source_set":other.source_set,"classification":"inferencia_sintactica","limitation":"Mismo nombre y paquete; no se resuelve el símbolo ni la configuración KMP."}));
+                }
+            }
+        }
+    }
+    pairs.sort_by(|a, b| {
+        a["path"]
+            .as_str()
+            .cmp(&b["path"].as_str())
+            .then_with(|| a["line"].as_u64().cmp(&b["line"].as_u64()))
+            .then_with(|| a["other_path"].as_str().cmp(&b["other_path"].as_str()))
+            .then_with(|| a["other_line"].as_u64().cmp(&b["other_line"].as_u64()))
+    });
+    pairs
 }
 
 fn same_name_candidates(

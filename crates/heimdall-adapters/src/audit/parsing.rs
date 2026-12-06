@@ -50,11 +50,17 @@ fn collect_declarations(node: tree_sitter::Node<'_>, bytes: &[u8], out: &mut Vec
                 .iter()
                 .find(|token| matches!(**token, "private" | "internal" | "protected" | "public"))
                 .map(|s| (*s).to_owned());
+            let prefix = header.split(&format!("{kind} ")).next().unwrap_or("");
+            let multiplatform = prefix
+                .split(|c: char| !c.is_alphanumeric() && c != '_')
+                .find(|word| matches!(*word, "expect" | "actual"))
+                .map(str::to_owned);
             out.push(Declaration {
                 header,
                 visibility,
                 composable,
                 preview,
+                multiplatform,
                 line: node.start_position().row + 1,
                 kind: kind.into(),
                 name: name.utf8_text(bytes).unwrap_or("").to_owned(),
@@ -103,10 +109,23 @@ pub(super) fn parse(
         .max_by_key(|m| m.len())
         .cloned()
         .unwrap_or_else(|| "(sin módulo Gradle)".into());
-    let source_set = path
-        .split('/')
-        .find(|p| p.ends_with("Main") || p.ends_with("Test"))
-        .map(str::to_owned);
+    let parts: Vec<_> = path.split('/').collect();
+    let source_set = parts
+        .windows(3)
+        .find(|p| {
+            p[0] == "src"
+                && (p[1].ends_with("Main") || p[1].ends_with("Test"))
+                && matches!(p[2], "kotlin" | "java")
+        })
+        .map(|p| p[1].to_owned());
+    let package = text.lines().map(str::trim).find_map(|line| {
+        line.strip_prefix("package ")
+            .map(|p| p.trim_end_matches(';').trim().to_owned())
+    });
+    let domain = path.split('/').any(|p| p == "domain")
+        || package
+            .as_deref()
+            .is_some_and(|p| p.split('.').any(|part| part == "domain"));
     let mut declarations = Vec::new();
     let mut calls = Vec::new();
     let mut imports = Vec::new();
@@ -147,6 +166,13 @@ pub(super) fn parse(
         if path.ends_with(".kt") {
             if t.starts_with("import ") {
                 imports.push(t.chars().take(240).collect());
+                if domain && t.starts_with("import kotlinx.serialization.") {
+                    signals.push(Signal {
+                        line: n + 1,
+                        kind: "serializacion_en_domain_observada".into(),
+                        evidence: t.chars().take(240).collect(),
+                    });
+                }
                 if path.contains("/domain/")
                     && ["io.supabase", "androidx.room", "androidx.compose", ".data."]
                         .iter()
@@ -237,6 +263,7 @@ pub(super) fn parse(
         hash: hash(bytes),
         module,
         source_set,
+        package,
         declarations,
         calls,
         imports,
