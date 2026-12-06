@@ -15,6 +15,12 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
     let repo = fs::canonicalize(&cli.repo)?;
     match cli.command {
+        Action::BenchmarkExportReview { dataset, output } => {
+            benchmark::export_review(&dataset, &output)?
+        }
+        Action::BenchmarkCompareReview { reference, review } => {
+            benchmark::compare_review(&reference, &review)?
+        }
         Action::BenchmarkRun {
             dataset,
             reviewer_dir,

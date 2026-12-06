@@ -9,6 +9,18 @@ pub(crate) struct Cli {
 }
 #[derive(Subcommand)]
 pub(crate) enum Action {
+    BenchmarkExportReview {
+        #[arg(long)]
+        dataset: PathBuf,
+        #[arg(long)]
+        output: PathBuf,
+    },
+    BenchmarkCompareReview {
+        #[arg(long)]
+        reference: PathBuf,
+        #[arg(long)]
+        review: PathBuf,
+    },
     BenchmarkRun {
         #[arg(long)]
         dataset: PathBuf,

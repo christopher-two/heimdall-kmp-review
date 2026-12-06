@@ -15,6 +15,9 @@ fn copy_dir(source: &Path, destination: &Path) -> Result<()> {
     fs::create_dir_all(destination)?;
     for entry in fs::read_dir(source)? {
         let entry = entry?;
+        if entry.file_name() == ".git" {
+            bail!("El proyecto del corpus no debe contener metadatos Git previos");
+        }
         let ty = entry.file_type()?;
         if ty.is_symlink() {
             bail!("El corpus no admite enlaces simbólicos");
@@ -324,5 +327,110 @@ pub(crate) fn prepare_evaluation(run: &Path, reference: &Path) -> Result<()> {
     }
     eprintln!("Las referencias son declaradas; verifica su validación independiente antes de interpretar las métricas.");
     println!("{}", serde_json::to_string_pretty(&cases)?);
+    Ok(())
+}
+
+/// Export a review bundle without reference labels or prior results.
+pub(crate) fn export_review(dataset: &Path, output: &Path) -> Result<()> {
+    let dataset = fs::canonicalize(dataset)?;
+    let project = fs::canonicalize(dataset.join("project"))?;
+    let parent = fs::canonicalize(
+        output
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new(".")),
+    )?;
+    if parent.starts_with(&project) {
+        bail!("La salida no puede estar dentro del proyecto del corpus");
+    }
+    let output = parent.join(output.file_name().context("Ruta de salida inválida")?);
+    let task_bytes = fs::read(dataset.join("tasks.json"))?;
+    let tasks: Vec<Value> = serde_json::from_slice(&task_bytes)?;
+    let mut ids = BTreeSet::new();
+    let mut template = Vec::new();
+    for task in &tasks {
+        let id = task["id"]
+            .as_str()
+            .filter(|id| !id.is_empty())
+            .context("Tarea sin id")?;
+        if !task["question"].is_string()
+            || task
+                .as_object()
+                .is_none_or(|o| o.keys().any(|key| key != "id" && key != "question"))
+            || !ids.insert(id.to_owned())
+        {
+            bail!("Tarea inválida, duplicada o con campos adicionales");
+        }
+        template.push(json!({"id":id,"answer":null,"evidence":""}));
+    }
+    if ids.is_empty() {
+        bail!("No hay tareas");
+    }
+    fs::create_dir(&output).context("La carpeta de salida debe ser nueva")?;
+    copy_dir(&project, &output.join("project"))?;
+    fs::write(output.join("tasks.json"), task_bytes)?;
+    fs::write(
+        output.join("review.json"),
+        serde_json::to_vec_pretty(&template)?,
+    )?;
+    let path = output.join("project");
+    let project_str = path.to_str().context("Ruta no UTF-8")?;
+    command_ok("git", &["-C", project_str, "init", "-q"])?;
+    command_ok("git", &["-C", project_str, "add", "-f", "--all"])?;
+    fs::write(output.join("README.txt"), "Revise project y tasks.json sin consultar etiquetas o resultados previos. Para cada id, complete answer con true, false o null y aporte evidencia con rutas y líneas en review.json. Los archivos de project están añadidos al índice Git; compruébelo con git diff --cached --name-only. Entregue review.json al responsable de la evaluación; el resultado no valida automáticamente la independencia.\n")?;
+    println!(
+        "{}",
+        serde_json::to_string_pretty(
+            &json!({"output":output,"tasks":ids.len(),"notice":"Paquete sin etiquetas ni resultados; la independencia depende del proceso de entrega."})
+        )?
+    );
+    Ok(())
+}
+
+/// Compare independent declarations without modifying or certifying the reference.
+pub(crate) fn compare_review(reference: &Path, review: &Path) -> Result<()> {
+    let reference: Vec<Value> = serde_json::from_slice(&fs::read(reference)?)?;
+    let review: Vec<Value> = serde_json::from_slice(&fs::read(review)?)?;
+    let mut lookup = std::collections::BTreeMap::new();
+    for item in &review {
+        let id = item["id"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .context("Revisión sin id")?;
+        if item.get("answer").is_none()
+            || !(item["answer"].is_boolean() || item["answer"].is_null())
+            || !item["evidence"].is_string()
+        {
+            bail!("Respuesta o evidencia inválida: {id}");
+        }
+        if item["answer"].is_boolean() && item["evidence"].as_str().unwrap().trim().is_empty() {
+            bail!("Falta evidencia para {id}");
+        }
+        if lookup.insert(id, item).is_some() {
+            bail!("Id duplicado en revisión: {id}");
+        }
+    }
+    let mut result = Vec::new();
+    for item in &reference {
+        let id = item["id"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .context("Referencia sin id")?;
+        let expected = item["expected"]
+            .as_bool()
+            .context("Referencia sin etiqueta booleana")?;
+        let other = lookup.remove(id).context("Falta respuesta para un caso")?;
+        let answer = other["answer"].as_bool();
+        result.push(json!({"id":id,"expected":expected,"answer":answer,"status":match answer { None => "pendiente", Some(a) if a == expected => "coincide", Some(_) => "desacuerdo" },"evidence":other["evidence"]}));
+    }
+    if !lookup.is_empty() || result.is_empty() {
+        bail!("La revisión contiene ids adicionales o no hay referencias");
+    }
+    println!(
+        "{}",
+        serde_json::to_string_pretty(
+            &json!({"version":1,"cases":result,"notice":"Declaraciones no certificadas; la independencia y evidencia requieren revisión humana. No se modifica la referencia."})
+        )?
+    );
     Ok(())
 }

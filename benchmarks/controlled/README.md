@@ -19,3 +19,14 @@ El paquete debe contener un ejecutable `review` y todos los archivos de modelo n
 La salida registra la identidad del árbol Git, imagen, ejecutables y preguntas; la huella del ejecutable no cubre otros archivos del paquete o modelo. Guarda respuestas y recursos declarados por condición, tiempo total con inicio de Docker y memoria máxima indicada por `/usr/bin/time`, que puede no incluir todos los procesos descendientes. Guarda además un informe independiente del detector, con hasta 100 elementos por lista y sin interpretar la referencia. Tokens y costes desconocidos permanecen nulos; el programa no los calcula. Orden fijo baseline/asistido, carga del equipo, tamaño limitado y etiquetas no validadas impiden generalizar. Para una evaluación rigurosa se necesitan validación independiente, más casos, repeticiones y registro de configuración exacta y versión del modelo.
 
 Se usó un revisor de prueba que respondió `null` a todo para verificar la canalización y el aislamiento; no es una comparación entre agentes. Ver [resultado de integración](../results/2026-12-06-controlled-pipeline.md).
+
+## Revisión independiente de referencias
+
+Genera un paquete en una carpeta nueva y entrega únicamente esa carpeta a la persona revisora:
+
+```sh
+kmp-review benchmark-export-review --dataset benchmarks/controlled --output /tmp/heimdall-revision-independiente
+kmp-review benchmark-compare-review --reference benchmarks/controlled/reference.json --review /ruta/recibida/review.json
+```
+
+El paquete contiene proyecto, preguntas y plantilla con respuestas vacías; no incluye referencias ni resultados anteriores. El proyecto exportado tiene todos los archivos en staging, igual que en el benchmark. La persona revisora debe responder sin acceder al repositorio original ni a las etiquetas, y aportar rutas y líneas. La comparación muestra coincidencias, desacuerdos y pendientes sin alterar las etiquetas. La independencia y la validez de la evidencia requieren comprobación humana; este comando no las certifica. La exportación no reemplaza carpetas existentes y rechaza symlinks y metadatos Git previos del proyecto de entrada.
